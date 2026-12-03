@@ -1,0 +1,172 @@
+#!/usr/bin/env node
+/* DAIRA v2 backend smoke test — run against a local or deployed PocketBase.
+   Usage: node backend/scripts/smoke-test.mjs [baseUrl]
+   Needs the demo seed (T001) and the platform admin password in
+   DAIRA_ADMIN_PASSWORD (defaults to the demo one).
+   Creates one extra test cooperative through the moderated flow. */
+const B = (process.argv[2] || process.env.DAIRA_API || 'http://127.0.0.1:8090').replace(/\/$/, '');
+const ADMIN_PW = process.env.DAIRA_ADMIN_PASSWORD || 'daira2026';
+const results = [];
+const ok = (name, cond, detail) => { results.push({ name, pass: !!cond, detail }); console.log((cond ? 'PASS ' : 'FAIL ') + name + (detail && !cond ? '  → ' + detail : '')); };
+
+async function req(method, path, { token, body, raw } = {}) {
+  const res = await fetch(B + path, {
+    method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: token } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
+  return { status: res.status, json, text };
+}
+const login = async (identity, password) => {
+  const r = await req('POST', '/api/collections/users/auth-with-password', { body: { identity, password } });
+  return r.json && r.json.token;
+};
+const list = async (token, col, filter = '') =>
+  (await req('GET', `/api/collections/${col}/records?perPage=500${filter ? '&filter=' + encodeURIComponent(filter) : ''}`, { token })).json;
+const near = (a, b) => Math.abs(a - b) < 1e-6;
+
+(async () => {
+  // ---- health ----
+  const h = await req('GET', '/health');
+  ok('health endpoint returns DB ok', h.status === 200 && h.json.db === 'ok', h.text);
+
+  // ---- logins ----
+  const mgr = await login('T001', '123456');
+  const sup = await login('T001-sup', '123456');
+  const sa = await login('admin', ADMIN_PW);
+  ok('demo login T001 (manager) works', !!mgr);
+  ok('demo login T001-sup (supervisor) works', !!sup);
+  ok('platform admin login works', !!sa);
+  const me = await req('GET', '/api/daira/me', { token: mgr });
+  ok('/me returns tenant T001 + permissions', me.json?.data?.tenant?.code === 'T001' && me.json.data.permissions.includes('dividend.run'));
+  const T1 = me.json.data.tenant.id;
+
+  // ---- seed sanity ----
+  const members = await list(mgr, 'members');
+  const batches = await list(mgr, 'raw_batches');
+  const lots = await list(mgr, 'finished_lots');
+  ok('seed: 12 members, ≥12 intake batches', members.totalItems === 12 && batches.totalItems >= 12, `${members.totalItems}/${batches.totalItems}`);
+  // 6 × 60 kg × 0.22 × (1 − 8%) = 72.864 flacons, minus the 10 sold at the souk
+  const lot = lots.items.find((l) => /-LOT-\d{4}-0001$/.test(l.lot_code));
+  const souk = (await list(mgr, 'inv_ledger', `lot = "${lot.id}" && reason = "sale" && change = -10`)).totalItems;
+  ok('seed: run output = 6×60 kg × 0.22 × (1 − 8%) = 72.864, souk sale −10', near(lot.qty_produced, 72.864) && souk >= 1, `${lot.qty_produced} / ${souk}`);
+
+  // ---- idempotency ----
+  const key = 'smoke-' + Date.now();
+  const s1 = await req('POST', '/api/daira/sales', { token: mgr, body: { items: [{ lotId: lot.id, qty: 2 }], channel: 'POS', payment: 'CASH', idempotencyKey: key } });
+  const s2 = await req('POST', '/api/daira/sales', { token: mgr, body: { items: [{ lotId: lot.id, qty: 2 }], channel: 'POS', payment: 'CASH', idempotencyKey: key } });
+  const lotAfter = (await req('GET', `/api/collections/finished_lots/records/${lot.id}`, { token: mgr })).json;
+  ok('sale created (201)', s1.status === 201, s1.text);
+  ok('duplicate idempotency key returns the ORIGINAL sale', s2.status === 200 && s2.json?.data?.id === s1.json?.data?.id && s2.json.meta.duplicate === true, s2.text);
+  ok('duplicate key decremented stock only once', near(lotAfter.qty_available, lot.qty_available - 2), String(lotAfter.qty_available));
+
+  // ---- negative stock ----
+  const big = await req('POST', '/api/daira/sales', { token: mgr, body: { items: [{ lotId: lot.id, qty: 100000 }], idempotencyKey: 'neg-' + Date.now() } });
+  const lotAfter2 = (await req('GET', `/api/collections/finished_lots/records/${lot.id}`, { token: mgr })).json;
+  ok('negative stock rejected with 409 STOCK_INSUFFICIENT', big.status === 409 && big.json?.error?.code === 'STOCK_INSUFFICIENT', big.text);
+  ok('rejected sale left stock untouched', near(lotAfter2.qty_available, lotAfter.qty_available));
+  const inv = (await req('GET', '/api/daira/inventory', { token: mgr })).json.data;
+  ok('stock cache matches the append-only ledger', inv.every((l) => near(l.qty_available, l.ledger_qty)));
+
+  // ---- append-only ledger ----
+  const led = await list(mgr, 'inv_ledger');
+  const patch = await req('PATCH', `/api/collections/inv_ledger/records/${led.items[0].id}`, { token: mgr, body: { change: 999 } });
+  ok('ledger cannot be edited through the API', patch.status === 403 || patch.status === 404 || patch.status === 400, patch.text);
+  const directBatch = await req('POST', '/api/collections/raw_batches/records', { token: mgr, body: { tenant: T1, batch_code: 'X', member: members.items[0].id, material: batches.items[0].material, grade: 'A', status: 'available', received_at: '2026-01-01 00:00:00Z' } });
+  ok('raw batches cannot be created bypassing /intake', directBatch.status >= 400, directBatch.text);
+
+  // ---- RBAC ----
+  const supDiv = await req('POST', '/api/daira/dividends', { token: sup, body: { season: '2026', surplus: 1000 } });
+  ok('supervisor cannot run dividends (403)', supDiv.status === 403, supDiv.text);
+  const supIntake = await req('POST', '/api/daira/intake', { token: sup, body: { memberId: members.items[0].id, materialId: batches.items[0].material, qty: 10, grade: 'A' } });
+  ok('supervisor can record an intake (201)', supIntake.status === 201, supIntake.text);
+  const credit = (await list(mgr, 'member_ledger', `ref = "${supIntake.json?.data?.batch_code}"`)).items[0];
+  ok('intake credits member ledger = qty × base × priceFactor(A)', credit && near(credit.amount, 10 * 25.3), JSON.stringify(credit));
+
+  // ---- moderated onboarding + tenant isolation ----
+  const selfApprove = await req('POST', '/api/collections/access_requests/records', { body: { name: 'Coop Fake', phone: '0612345678', adminName: 'X', status: 'approved' } });
+  ok('a request cannot approve itself (status in body rejected)', selfApprove.status === 400, selfApprove.text);
+  const anonReq = await req('POST', '/api/collections/access_requests/records', { body: { name: 'Coopérative Test Isolation', phone: '0612345678', adminName: 'Test Owner' } });
+  ok('public can submit an access request', anonReq.status === 200, anonReq.text);
+  const anonList = await req('GET', '/api/collections/access_requests/records');
+  ok('public cannot list access requests', (anonList.json?.items || []).length === 0);
+  const pending = (await list(sa, 'access_requests', `id = "${anonReq.json?.id}"`)).items[0];
+  ok('submitted request is forced to pending (no self-approval)', pending?.status === 'pending', JSON.stringify(pending));
+  const appr = await req('POST', `/api/daira/console/requests/${anonReq.json.id}/approve`, { token: sa, body: { pin: 'test123456' } });
+  ok('owner approves in console → tenant + credentials', appr.status === 201 && appr.json.data.credentials.username, appr.text);
+  const mgrApproveTry = await req('POST', `/api/daira/console/requests/${anonReq.json.id}/approve`, { token: mgr });
+  ok('a cooperative manager cannot use the console (403)', mgrApproveTry.status === 403);
+  const other = await login(appr.json.data.credentials.username, 'test123456');
+  ok('new cooperative owner can log in', !!other);
+  const guessMember = await req('GET', `/api/collections/members/records/${members.items[0].id}`, { token: other });
+  const guessSale = await req('GET', `/api/collections/sales/records/${s1.json.data.id}`, { token: other });
+  ok('isolation: guessed T001 member id → 404 for another tenant', guessMember.status === 404, guessMember.text);
+  ok('isolation: guessed T001 sale id → 404 for another tenant', guessSale.status === 404, guessSale.text);
+  const otherList = await list(other, 'members');
+  ok('isolation: other tenant lists 0 members', otherList.totalItems === 0, String(otherList.totalItems));
+  const crossCreate = await req('POST', '/api/collections/members/records', { token: other, body: { tenant: T1, code: 'MBR-999', name: 'Intrus', status: 'active' } });
+  ok('isolation: cannot create a record inside T001', crossCreate.status >= 400, crossCreate.text);
+  const crossIntake = await req('POST', '/api/daira/intake', { token: other, body: { tenant: T1, memberId: members.items[0].id, materialId: batches.items[0].material, qty: 1 } });
+  ok('isolation: cross-tenant domain call → 403 TENANT_ISOLATION', crossIntake.status === 403 && crossIntake.json.error.code === 'TENANT_ISOLATION', crossIntake.text);
+  const crossSale = await req('POST', '/api/daira/sales', { token: other, body: { items: [{ lotId: lot.id, qty: 1 }], idempotencyKey: 'x-' + Date.now() } });
+  ok('isolation: selling another tenant\'s lot → 404', crossSale.status === 404, crossSale.text);
+  const crossTenant = await req('GET', `/api/collections/tenants/records/${T1}`, { token: other });
+  ok('isolation: cannot read T001 tenant record', crossTenant.status === 404);
+
+  // ---- validations ----
+  const badCin = await req('POST', '/api/collections/members/records', { token: mgr, body: { tenant: T1, code: 'MBR-998', name: 'X', status: 'active', cin: '12AB', phone: '0812345678' } });
+  ok('CIN and MA phone validations enforced server-side', badCin.status === 400 && /cin|phone/i.test(badCin.text), badCin.text);
+
+  // ---- dividends (formula from DATA-MODEL.md) ----
+  const season = String(new Date().getFullYear());
+  const allB = (await list(mgr, 'raw_batches')).items;
+  const F = { A: 1.15 * 1.2, B: 1, C: 0.85 * 0.8 };
+  const pts = {}; allB.filter((b) => b.received_at.startsWith(season)).forEach((b) => { pts[b.member] = (pts[b.member] || 0) + b.qty * F[b.grade]; });
+  const tot = Object.values(pts).reduce((a, b) => a + b, 0);
+  const div = await req('POST', '/api/daira/dividends', { token: mgr, body: { season, surplus: 10000 } });
+  const alloc = div.json?.data?.allocations || [];
+  ok('dividends: points = Σ qty × qualityFactor × priceFactor', div.status === 201 && alloc.every((a) => Math.abs(a.amount - Math.round(10000 * pts[a.member_id] / tot * 100) / 100) < 0.011), div.text.slice(0, 300));
+  const again = await req('POST', '/api/daira/dividends', { token: mgr, body: { season, surplus: 5000 } });
+  ok('one live campaign per season (409)', again.status === 409);
+  const conf = await req('POST', `/api/daira/dividends/${div.json.data.id}/confirm`, { token: mgr });
+  const divLed = await list(mgr, 'member_ledger', `kind = "DIVIDEND" && ref_id = "${div.json.data.id}"`);
+  ok('confirm appends one DIVIDEND ledger entry per member', conf.status === 200 && divLed.totalItems === alloc.length);
+
+  // ---- governance ----
+  const vote = await req('POST', '/api/collections/votes/records', { token: mgr, body: { tenant: T1, question: 'Test ?', results: { yes: 0, no: 0, abstain: 0 }, status: 'open' } });
+  await req('POST', `/api/daira/votes/${vote.json.id}/cast`, { token: mgr, body: { choice: 'yes' } });
+  const cast2 = await req('POST', `/api/daira/votes/${vote.json.id}/cast`, { token: mgr, body: { choice: 'no' } });
+  const hack = await req('PATCH', `/api/collections/votes/records/${vote.json.id}`, { token: mgr, body: { results: { yes: 99, no: 0, abstain: 0 } } });
+  ok('vote cast increments results', cast2.json?.data?.results?.yes === 1 && cast2.json.data.results.no === 1, cast2.text);
+  ok('vote results cannot be edited by hand', hack.status >= 400, hack.text);
+
+  // ---- finance ----
+  const fin = await req('GET', `/api/daira/finance/summary?year=${season}`, { token: mgr });
+  ok('finance summary: net = sales + income − expenses, CAF = net + depreciation', fin.status === 200 && near(fin.json.data.net, Math.round((fin.json.data.sales + fin.json.data.otherIncome - fin.json.data.expenses) * 100) / 100) && near(fin.json.data.caf, Math.round((fin.json.data.net + fin.json.data.depreciation) * 100) / 100), fin.text);
+
+  // ---- public passport ----
+  const pp = await req('GET', `/api/daira/passport/${lot.lot_code}`);
+  ok('public passport works without login', pp.status === 200 && pp.json.data.tenant.code === 'T001' && pp.json.data.members.length === 6, pp.text.slice(0, 200));
+  const v1 = await req('GET', `/api/daira/passport/${lot.lot_code}?sig=${pp.json.meta.sig}`);
+  const v2 = await req('GET', `/api/daira/passport/${lot.lot_code}?sig=deadbeef`);
+  ok('passport signature verifies; a forged one does not', v1.json.meta.verified === true && v2.json.meta.verified === false);
+  const ppMissing = await req('GET', '/api/daira/passport/T001-LOT-1999-9999');
+  ok('unknown lot → 404', ppMissing.status === 404);
+
+  // ---- export / import ----
+  const exp = await req('GET', '/api/daira/export', { token: mgr });
+  ok('export of own tenant (JSON backup)', exp.status === 200 && exp.json.members.length === 12, exp.text.slice(0, 200));
+  const imp = await req('POST', '/api/daira/console/import', { token: sa, body: exp.json });
+  ok('import restores the export as a new tenant', imp.status === 201, imp.text.slice(0, 300));
+  if (imp.status === 201) {
+    const impTok = await login(imp.json.data.credentials.username, imp.json.data.credentials.password);
+    const impLots = (await list(impTok, 'finished_lots')).items;
+    const impInv = (await req('GET', '/api/daira/inventory', { token: impTok })).json.data;
+    ok('imported tenant keeps stock consistent with its ledger', impLots.length === lots.totalItems && impInv.every((l) => near(l.qty_available, l.ledger_qty)), JSON.stringify(impInv).slice(0, 200));
+  }
+
+  const pass = results.filter((r) => r.pass).length;
+  console.log(`\n${pass}/${results.length} passed`);
+  process.exit(pass === results.length ? 0 : 1);
+})().catch((e) => { console.error(e); process.exit(2); });
