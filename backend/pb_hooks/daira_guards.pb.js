@@ -82,3 +82,33 @@ onRecordCreateRequest((e) => {
   }
   e.next();
 }, 'users');
+
+// ---- human codes are assigned by the server (never by the client) ----
+// next free number in the tenant, so concurrent devices never collide and
+// codes seeded or imported earlier are respected.
+onRecordCreateRequest((e) => {
+  const D = require(`${__hooks}/lib/daira.js`);
+  const r = e.record;
+  const col = r.collection().name;
+  const tid = r.getString('tenant');
+  const year = new Date().getFullYear();
+  const spec = {
+    members: { field: 'code', prefix: 'MBR-', width: 3 },
+    purchase_orders: { field: 'po_code', prefix: 'BC-' + year + '-', width: 3 },
+    assemblies: { field: 'pv_ref', prefix: 'PV-AG-' + year + '-', width: 2 },
+  }[col];
+  if (spec && tid) {
+    let n = $app.countRecords(col, $dbx.hashExp({ tenant: tid })) + 1;
+    for (let guard = 0; guard < 10000; guard++, n++) {
+      const code = spec.prefix + D.pad(n, spec.width);
+      if ($app.countRecords(col, $dbx.hashExp({ tenant: tid, [spec.field]: code })) === 0) { r.set(spec.field, code); break; }
+    }
+  }
+  if (col === 'purchase_orders') {
+    // "received" books an expense atomically: only POST /api/daira/purchase-orders/{id}/receive may set it
+    if (r.getString('status') === 'received') throw new BadRequestError('VALIDATION', { status: 'create as ordered, then receive' });
+    r.set('expense_id', '');
+    r.set('total', D.round2(r.getFloat('qty') * r.getFloat('unit_price')));
+  }
+  e.next();
+}, 'members', 'purchase_orders', 'assemblies');

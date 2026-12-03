@@ -31,6 +31,14 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
   const h = await req('GET', '/health');
   ok('health endpoint returns DB ok', h.status === 200 && h.json.db === 'ok', h.text);
 
+  // ---- start from a fresh demo tenant so the run is repeatable ----
+  const sa0 = await login('admin', ADMIN_PW);
+  const rs = await req('POST', '/api/daira/console/demo-reset', { token: sa0 });
+  ok('demo reset (repeatable run)', rs.status === 200 && rs.json?.data?.tenant === 'T001', rs.text);
+  const ds = await req('GET', '/api/daira/demo-summary');
+  ok('public demo summary = seeded figures (1 215 kg, 12 members, 950 MAD)',
+    ds.status === 200 && near(ds.json.data.intake_kg, 1215) && ds.json.data.members === 12 && near(ds.json.data.sales_mad, 950), ds.text);
+
   // ---- logins ----
   const mgr = await login('T001', '123456');
   const sup = await login('T001-sup', '123456');
@@ -164,6 +172,18 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     const impLots = (await list(impTok, 'finished_lots')).items;
     const impInv = (await req('GET', '/api/daira/inventory', { token: impTok })).json.data;
     ok('imported tenant keeps stock consistent with its ledger', impLots.length === lots.totalItems && impInv.every((l) => near(l.qty_available, l.ledger_qty)), JSON.stringify(impInv).slice(0, 200));
+  }
+
+  // ---- server-assigned human codes ----
+  const nm = await req('POST', '/api/collections/members/records', { token: mgr, body: { tenant: T1, code: 'HACK-1', name: 'Nouvelle Membre', status: 'active' } });
+  ok('member code is assigned by the server (next free MBR-NNN)', nm.status === 200 && /^MBR-\d{3}$/.test(nm.json.code) && nm.json.code !== 'HACK-1', nm.text.slice(0, 200));
+  const poBad = await req('POST', '/api/collections/purchase_orders/records', { token: mgr, body: { tenant: T1, po_code: 'x', vendor_name: 'V', qty: 2, unit_price: 5, status: 'received' } });
+  ok('a purchase order cannot be created as "received" (expense must be booked)', poBad.status === 400, poBad.text.slice(0, 200));
+  const po = await req('POST', '/api/collections/purchase_orders/records', { token: mgr, body: { tenant: T1, po_code: 'x', vendor_name: 'V', qty: 2, unit_price: 5, total: 999, status: 'ordered' } });
+  ok('PO gets BC-YYYY-NNN and a server-computed total', po.status === 200 && /^BC-\d{4}-\d{3}$/.test(po.json.po_code) && near(po.json.total, 10), po.text.slice(0, 200));
+  if (po.status === 200) {
+    const rcv = await req('POST', `/api/daira/purchase-orders/${po.json.id}/receive`, { token: mgr, body: {} });
+    ok('receiving the PO books the expense', rcv.status === 200 && !!rcv.json.data.expense_id, rcv.text.slice(0, 200));
   }
 
   const pass = results.filter((r) => r.pass).length;

@@ -650,7 +650,7 @@ module.exports = {
   normPhone, isPhoneMA, isCIN, isICE, isEmail,
   resolveContext, getScoped, nextSeq, newRecord,
   ingestContribution, runTransformation, verifiedAvailable, ledgerQty, createSale, findSaleByKey, adjustInventory,
-  allocateDividends, confirmDividends, computeSurplus, computeCAF, capitalSubscribed, legalReserveBuilt, annualDepreciation, allocateSurplus69,
+  computeAllocations, allocateDividends, confirmDividends, computeSurplus, computeCAF, capitalSubscribed, legalReserveBuilt, annualDepreciation, allocateSurplus69,
   recordVote, closeVote, receivePurchaseOrder,
   buildPassport, signPassport, canonical,
   provisionTenant, createUser, genPassword, nextTenantCode,

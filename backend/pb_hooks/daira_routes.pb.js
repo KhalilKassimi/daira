@@ -197,3 +197,35 @@ routerAdd('GET', '/api/daira/export', (e) => {
     return { __status: 200, body: out };
   });
 }, $apis.requireAuth('users'));
+
+// ---------- public: the landing page's ring, computed from the DEMO tenant only ----------
+// Returns aggregates of the seeded demo cooperative (is_demo = true), never of a real one.
+routerAdd('GET', '/api/daira/demo-summary', (e) => {
+  const D = require(`${__hooks}/lib/daira.js`);
+  return D.respond(e, () => {
+    let t;
+    try { t = $app.findFirstRecordByFilter('tenants', 'is_demo = true && status = "active"'); } catch (_) { D.fail(404, 'NOT_FOUND', 'no demo cooperative'); }
+    const season = String(new Date().getFullYear());
+    let firstLot = '';
+    try { firstLot = $app.findRecordsByFilter('finished_lots', 'tenant = {:t}', 'created', 1, 0, { t: t.id })[0].getString('lot_code'); } catch (_) {}
+    let alloc = [];
+    try { alloc = D.computeAllocations($app, { tenant: t }, season, 10000).allocations.slice(0, 3); } catch (_) {}
+    const sum = (col, field, extra) => {
+      const m = new DynamicModel({ s: '' }); // SUM is a float: read it as text (an int model field can't hold it)
+      $app.db().newQuery('SELECT CAST(COALESCE(SUM(' + field + '), 0) AS TEXT) AS s FROM ' + col + ' WHERE tenant = {:t}' + (extra || '')).bind({ t: t.id }).one(m);
+      return D.round2(parseFloat(m.s) || 0);
+    };
+    return {
+      tenant: { code: t.getString('code'), name: t.getString('name'), name_ar: t.getString('name_ar') },
+      season,
+      intake_kg: sum('raw_batches', 'qty'),
+      produced: sum('finished_lots', 'qty_produced'),
+      in_stock: sum('finished_lots', 'qty_available'),
+      sales_mad: sum('sales', 'total'),
+      members: $app.countRecords('members', $dbx.hashExp({ tenant: t.id, status: 'active' })),
+      lot_code: firstLot,
+      // example split of a 10 000 MAD surplus with the real formula (points = qty × quality × price factor)
+      ristourne_example: alloc,
+    };
+  });
+});
