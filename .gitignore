@@ -1,0 +1,11 @@
+# secrets
+.env
+.env.*
+!.env.example
+# PocketBase local binary + data
+backend/.bin/
+backend/pb_data/
+backend/.tmp_pb_data/
+backend/backups/
+node_modules/
+dist/

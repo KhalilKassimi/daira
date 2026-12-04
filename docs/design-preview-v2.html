@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daira v2 — aperçu du design</title>
+<!-- preview only: the real app self-hosts Inter + Cairo (works offline) -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FAF9F7; --ink:#111111; --green:#14532D; --saffron:#D97706; --saffron-text:#B45309; --sage:#E8EDE6; --danger:#B91C1C;
+  --muted:#4B5563; --line:#E3E6E1;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; --font-ar:'Cairo','Noto Sans Arabic',sans-serif;
+  --r:20px; --shadow:0 1px 2px rgba(17,17,17,.06),0 8px 24px rgba(17,17,17,.06);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+[dir=rtl] body,:lang(ar) body{font-family:var(--font-ar);line-height:1.7}
+.num{font-variant-numeric:tabular-nums}
+a{color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+:focus-visible{outline:3px solid var(--saffron);outline-offset:3px;border-radius:10px}
+
+/* ---------- preview chrome ---------- */
+.label{display:inline-flex;gap:8px;align-items:center;font:600 12px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:64px 0 16px}
+.label::before{content:"";width:18px;height:2px;background:var(--saffron)}
+
+/* ---------- nav (frosted glass) ---------- */
+.nav{position:sticky;top:0;z-index:10;background:rgba(250,249,247,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(17,17,17,.06)}
+.nav .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:18px;text-decoration:none}
+.brand-mark{width:28px;height:28px}
+.nav-links{display:flex;gap:24px;margin-inline-start:auto;font-size:15px;color:var(--muted)}
+.nav-links a{text-decoration:none}.nav-links a:hover{color:var(--ink)}
+.lang{display:flex;background:var(--sage);border-radius:999px;padding:3px}
+.lang button{border:0;background:none;font:600 13px var(--font);padding:7px 12px;border-radius:999px;cursor:pointer;color:var(--muted);min-height:32px}
+.lang button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+.lang button:lang(ar){font-family:var(--font-ar)}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font:600 16px var(--font);text-decoration:none;border:0;cursor:pointer;transition:transform .35s var(--spring),background-color .2s,box-shadow .2s}
+[dir=rtl] .btn{font-family:var(--font-ar)}
+.btn:active{transform:scale(.96)}
+.btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:#0F3F22}
+.btn-ghost{background:transparent;color:var(--green);box-shadow:inset 0 0 0 1.5px rgba(20,83,45,.35)}.btn-ghost:hover{box-shadow:inset 0 0 0 1.5px var(--green)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+
+/* ---------- hero ---------- */
+.hero{padding:72px 0 48px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.eyebrow{color:var(--saffron-text);font-weight:600;font-size:15px;margin-bottom:16px}
+h1{font-size:clamp(40px,6vw,72px);line-height:1.02;letter-spacing:-.035em;font-weight:700}
+[dir=rtl] h1{letter-spacing:0;line-height:1.25;font-size:clamp(36px,5.2vw,60px)}
+.lede{font-size:20px;color:var(--muted);max-width:34ch;margin-top:20px}
+[dir=rtl] .lede{max-width:40ch}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.trust{margin-top:28px;font-size:14px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.trust b{color:var(--ink);font-weight:600}
+
+/* ---------- THE memorable element: la daïra ---------- */
+.ring-card{position:relative;background:#fff;border-radius:32px;box-shadow:var(--shadow);padding:28px;aspect-ratio:1/1}
+.ring-card .demo{position:absolute;top:20px;inset-inline-end:20px;font-size:12px;font-weight:600;color:var(--saffron-text);background:#FEF3E2;border-radius:999px;padding:4px 10px}
+.ring svg{width:100%;height:100%;overflow:visible}
+.ring .track{fill:none;stroke:var(--sage);stroke-width:14}
+.ring .arc{fill:none;stroke:var(--saffron);stroke-width:14;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.3s cubic-bezier(.65,0,.35,1) .35s forwards}
+.ring .node circle{fill:#fff;stroke:var(--green);stroke-width:3;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:pop .5s var(--spring) forwards}
+.ring .node text{font:600 15px var(--font);fill:var(--ink);opacity:0;animation:fade .4s ease forwards}
+.ring .node .v{font:700 20px var(--font);fill:var(--green);font-variant-numeric:tabular-nums}
+[dir=rtl] .ring .node text{font-family:var(--font-ar)}
+.ring .center .big{font:700 44px var(--font);fill:var(--ink);letter-spacing:-.03em}
+.ring .center .small{font:500 15px var(--font);fill:var(--muted)}
+[dir=rtl] .ring .center text{font-family:var(--font-ar)}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pop{to{transform:scale(1)}}
+@keyframes fade{to{opacity:1}}
+.hero-copy > *{opacity:0;transform:translateY(10px);animation:in .7s cubic-bezier(.2,.7,.2,1) forwards}
+.hero-copy > *:nth-child(2){animation-delay:.06s}.hero-copy > *:nth-child(3){animation-delay:.12s}.hero-copy > *:nth-child(4){animation-delay:.18s}.hero-copy > *:nth-child(5){animation-delay:.24s}
+@keyframes in{to{opacity:1;transform:none}}
+
+/* ---------- alternating feature sections ---------- */
+.feature{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;padding:72px 0;border-top:1px solid var(--line)}
+.feature.flip .feature-copy{order:2}
+h2{font-size:clamp(30px,3.6vw,44px);line-height:1.08;letter-spacing:-.03em;font-weight:700}
+[dir=rtl] h2{letter-spacing:0;line-height:1.35}
+.feature p{font-size:18px;color:var(--muted);margin-top:14px;max-width:40ch}
+.shot{background:var(--sage);border-radius:28px;padding:28px;min-height:320px;display:flex;align-items:center;justify-content:center}
+.photo{border-radius:28px;overflow:hidden;aspect-ratio:4/3;background:var(--sage)}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+@supports (animation-timeline: view()){
+  .shot,.photo{animation:rise linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+  @keyframes rise{from{opacity:.4;transform:scale(.96)}to{opacity:1;transform:none}}
+}
+
+/* ---------- cards / app ---------- */
+.card{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:20px;transition:transform .35s var(--spring),box-shadow .2s}
+.card.tap:hover{transform:translateY(-2px)}.card.tap:active{transform:scale(.98)}
+.passport{width:min(360px,100%)}
+.pp-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pp-row:last-child{border:0}
+.pp-row span:first-child{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:4px 10px;background:var(--sage);color:var(--green)}
+.chip.warn{background:#FEF3E2;color:var(--saffron-text)}
+
+.how{padding:72px 0;border-top:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:32px}
+.step .n{font:700 14px var(--font);color:var(--saffron-text)}
+.step h3{font-size:20px;letter-spacing:-.01em;margin:8px 0 6px}
+[dir=rtl] .step h3{letter-spacing:0}
+.step p{color:var(--muted);font-size:16px}
+.honest{margin-top:20px;padding:16px 20px;border-inline-start:3px solid var(--saffron);background:#fff;border-radius:12px;color:var(--ink);font-size:15px;max-width:70ch}
+
+/* app shell */
+.app{display:grid;grid-template-columns:232px 1fr;background:#fff;border-radius:28px;box-shadow:var(--shadow);overflow:hidden;min-height:560px}
+.rail{background:var(--paper);border-inline-end:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;gap:2px}
+.rail .brand{padding:4px 10px 18px}
+.rail a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;text-decoration:none;color:var(--muted);font-size:15px;font-weight:500;min-height:44px}
+.rail a:hover{background:var(--sage);color:var(--ink)}
+.rail a[aria-current]{background:var(--green);color:#fff}
+.rail svg{width:18px;height:18px;flex:none}
+.main{padding:28px 32px;background:var(--paper)}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+.top h3{font-size:28px;letter-spacing:-.025em}
+[dir=rtl] .top h3{letter-spacing:0}
+.top .sub{color:var(--muted);font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi .k{font-size:14px;color:var(--muted)}
+.kpi .v{font:700 32px var(--font);letter-spacing:-.03em;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .u{font-size:14px;color:var(--muted);font-weight:500;margin-inline-start:4px}
+.row2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-top:14px}
+.act{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.act .btn{width:100%;border-radius:14px;justify-content:flex-start;padding:0 16px}
+.list .it{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.list .it:last-child{border:0}
+.list .it .meta{color:var(--muted);font-size:13px}
+.ttl{font-weight:600;font-size:16px}
+
+/* phone */
+.phones{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:375px;max-width:100%;background:var(--paper);border-radius:44px;box-shadow:0 0 0 10px #111,0 30px 60px rgba(0,0,0,.18);overflow:hidden;position:relative}
+.ph-top{padding:18px 20px 8px;display:flex;align-items:center;justify-content:space-between}
+.ph-top .t{font-weight:700;font-size:22px;letter-spacing:-.02em}
+[dir=rtl] .ph-top .t{letter-spacing:0}
+.ph-body{padding:8px 20px 100px}
+.field{margin-top:16px}
+.field label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.field .in{min-height:52px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);display:flex;align-items:center;padding:0 16px;font-size:17px}
+.field .in.focus{box-shadow:inset 0 0 0 2px var(--green)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button{min-height:52px;border-radius:14px;border:0;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font:700 18px var(--font);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--green);color:#fff;box-shadow:none}
+.weight{font:700 56px var(--font);letter-spacing:-.04em;text-align:center;padding:14px 0 4px;font-variant-numeric:tabular-nums}
+.weight small{font-size:22px;color:var(--muted);font-weight:600}
+.credit{text-align:center;color:var(--muted);font-size:15px}
+.credit b{color:var(--green)}
+.tabbar{position:absolute;bottom:0;inset-inline:0;height:78px;background:rgba(250,249,247,.85);backdrop-filter:blur(20px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 6px 18px}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted);text-decoration:none}
+.tabbar a[aria-current]{color:var(--green)}
+.tabbar svg{width:22px;height:22px}
+.toast{margin:18px 0 0;background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;font-size:15px;display:flex;gap:10px;align-items:center}
+.toast .tick{width:22px;height:22px;border-radius:50%;background:var(--saffron);display:grid;place-items:center;flex:none}
+
+/* palette + type specimen */
+.pal{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.sw{border-radius:16px;overflow:hidden;background:#fff;box-shadow:var(--shadow)}
+.sw i{display:block;height:88px}
+.sw div{padding:10px 12px;font-size:13px}
+.sw b{display:block;font-size:14px}
+.type{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.type .card p{color:var(--muted);font-size:14px;margin-top:6px}
+
+footer{padding:56px 0 80px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:72px}
+
+@media (max-width:900px){
+  .hero-grid,.feature,.row2,.type{grid-template-columns:1fr}
+  .feature.flip .feature-copy{order:0}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:1fr}
+  .app{grid-template-columns:1fr}.rail{display:none}
+  .pal{grid-template-columns:repeat(3,1fr)}
+  .nav-links{display:none}.nav .lang{margin-inline-start:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .ring .arc{stroke-dashoffset:0}.ring .node circle{transform:none}.ring .node text,.hero-copy>*{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<header class="nav"><div class="wrap">
+  <a class="brand" href="#"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="10.5" fill="none" stroke="#14532D" stroke-width="3"/><path d="M14 3.5a10.5 10.5 0 0 1 10.5 10.5" fill="none" stroke="#D97706" stroke-width="3" stroke-linecap="round"/></svg><span data-t="brand">Daira</span></a>
+  <nav class="nav-links" aria-label="Sections"><a href="#features" data-t="n_feat">Fonctionnalités</a><a href="#how" data-t="n_how">Comment ça marche</a><a href="#app" data-t="n_app">L’application</a></nav>
+  <div class="lang" role="group" aria-label="Langue">
+    <button aria-pressed="true" data-lang="fr">FR</button><button aria-pressed="false" data-lang="ar" lang="ar">العربية</button>
+  </div>
+  <a class="btn btn-ghost" href="#" style="min-height:40px;padding:0 16px;font-size:15px" data-t="cta_login">Se connecter</a>
+</div></header>
+
+<main class="wrap">
+  <!-- ============ HERO ============ -->
+  <section class="hero"><div class="hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow" data-t="tagline">Le cercle de vie des coopératives</p>
+      <h1 data-t="hero_title">Pilotez votre coopérative, du champ jusqu’au client</h1>
+      <p class="lede" data-t="f1d">Chaque kilo reçu est lié à son membre, sa parcelle et son grade qualité.</p>
+      <div class="ctas"><a class="btn btn-primary" href="#" data-t="cta_start">Demander l’accès pour ma coopérative</a><a class="btn btn-ghost" href="#" data-t="cta_demo">Voir la démo</a></div>
+      <p class="trust"><span>✓</span><span data-t="trust">Pensé pour la <b>Loi 112-12</b> · Traçabilité compatible ONSSA</span></p>
+    </div>
+    <div class="ring-card" aria-label="Cycle de vie : apport, transformation, stock, vente, ristourne">
+      <span class="demo" data-t="demo">Démo · Coopérative Tafoukt</span>
+      <div class="ring"><svg viewBox="-20 -10 440 420" id="ring"></svg></div>
+    </div>
+  </div></section>
+
+  <!-- ============ FEATURES (alternating) ============ -->
+  <section id="features" class="feature">
+    <div class="feature-copy"><h2 data-t="f1t">Traçabilité totale</h2><p data-t="how_2d">Réception mobile : membre, matière, poids, grade → lot tracé.</p></div>
+    <div class="photo"><img src="../coop-women.jpg" alt="" loading="lazy"></div>
+  </section>
+  <section class="feature flip">
+    <div class="feature-copy"><h2 data-t="f3t">Passeport QR</h2><p data-t="f3d">Le consommateur scanne et voit les membres, les dates et le prix équitable.</p></div>
+    <div class="shot">
+      <div class="card passport">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span class="ttl num">T001-LOT-2026-0001</span><span class="chip" data-t="verified">✓ Vérifié</span></div>
+        <div class="pp-row"><span data-t="pp_prod">Produit</span><span data-t="pp_prod_v">Huile d’argan cosmétique 50ml</span></div>
+        <div class="pp-row"><span data-t="pp_mem">Membres</span><span class="num" data-t="pp_mem_v">6 productrices</span></div>
+        <div class="pp-row"><span data-t="pp_fair">Part revenant aux membres</span><span class="num"><b>2 420 MAD</b></span></div>
+        <div class="pp-row"><span data-t="pp_cert">Certifications</span><span><span class="chip">ONSSA</span> <span class="chip">BIO</span> <span class="chip">FAIR</span></span></div>
+      </div>
+    </div>
+  </section>
+  <section class="feature">
+    <div class="feature-copy"><h2 data-t="f6t">Ristournes auto</h2><p data-t="f6d">L’excédent est réparti entre membres selon apports et qualité.</p></div>
+    <div class="shot">
+      <div class="card" style="width:min(380px,100%)">
+        <div class="ttl" data-t="div_t">Ristournes 2026 · aperçu</div>
+        <div class="list" style="margin-top:6px">
+          <div class="it"><span>Zahra El Fassi <span class="meta">· A · 140 kg · 13,93 %</span></span><b class="num">1 392,83 MAD</b></div>
+          <div class="it"><span>Aïcha Amzil <span class="meta">· A · 120 kg · 11,94 %</span></span><b class="num">1 193,86 MAD</b></div>
+          <div class="it"><span>Loubna Tazi <span class="meta">· A · 115 kg · 11,44 %</span></span><b class="num">1 144,11 MAD</b></div>
+        </div>
+        <p class="meta" style="color:var(--muted);font-size:13px;margin-top:8px" data-t="div_note">points = qté × facteur qualité × facteur prix · chiffres de démo</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW (moderated onboarding, honest) ============ -->
+  <section id="how" class="how">
+    <h2 data-t="how_t">Comment ça marche</h2>
+    <div class="steps">
+      <div class="card step"><div class="n">01</div><h3 data-t="how_1t">Demandez l’accès</h3><p data-t="how_1d">Nous vérifions votre coopérative et vous envoyons vos identifiants par WhatsApp.</p></div>
+      <div class="card step"><div class="n">02</div><h3 data-t="how_2t">Enregistrez les apports</h3><p data-t="how_2d">Réception mobile : membre, matière, poids, grade → lot tracé.</p></div>
+      <div class="card step"><div class="n">03</div><h3 data-t="how_3t">Transformez & vendez</h3><p data-t="how_3d">Production, QR, stock, caisse : tout le cycle de vie au même endroit.</p></div>
+    </div>
+    <p class="honest" data-t="honest">Daira ne remplace pas l’immatriculation auprès de l’ODCO. Daira simplifie le fonctionnement quotidien de votre coopérative et garde vos documents prêts.</p>
+  </section>
+
+  <!-- ============ APP: dashboard ============ -->
+  <span class="label" id="app" data-t="lbl_dash">Application · tableau de bord (ordinateur)</span>
+  <div class="app">
+    <aside class="rail">
+      <a class="brand" href="#"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="10.5" fill="none" stroke="#14532D" stroke-width="3"/><path d="M14 3.5a10.5 10.5 0 0 1 10.5 10.5" fill="none" stroke="#D97706" stroke-width="3" stroke-linecap="round"/></svg>Tafoukt</a>
+      <a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg><span data-t="nav_dash">Tableau de bord</span></a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M6 16l3-8h6l3 8"/></svg><span data-t="nav_intake">Réception</span></a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4l4 6v8H5v-8l4-6z"/></svg><span data-t="nav_prod">Production</span></a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3"/></svg><span data-t="nav_stock">Stock & Caisse</span></a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span data-t="nav_certs">Certificats</span></a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h6v6"/></svg><span data-t="nav_pass">Passeport QR</span></a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10l8-6 8 6M6 10v9h12v-9"/></svg><span data-t="nav_gov">Gouvernance</span></a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 11h6"/></svg><span data-t="nav_div">Ristournes</span></a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg><span data-t="nav_finance">Finance</span></a>
+    </aside>
+    <div class="main">
+      <div class="top"><div><div class="sub" data-t="d_welcome_n">Bienvenue, Fatima Zahra</div><h3>Coopérative Tafoukt</h3></div><span class="chip warn" data-t="demo_chip">Données de démo</span></div>
+      <div class="kpis">
+        <div class="card kpi tap"><div class="k" data-t="d_members">Membres</div><div class="v">12</div></div>
+        <div class="card kpi tap"><div class="k" data-t="d_batches">Lots reçus</div><div class="v">12<span class="u">· 1 215 kg</span></div></div>
+        <div class="card kpi tap"><div class="k" data-t="d_stock">Stock (flacons)</div><div class="v">62,9</div></div>
+        <div class="card kpi tap"><div class="k" data-t="d_sales">Ventes (MAD)</div><div class="v">950</div></div>
+      </div>
+      <div class="row2">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between"><span class="ttl" data-t="d_recent">Activité récente</span><a href="#" style="color:var(--green);font-weight:600;font-size:14px" data-t="d_view_all">Tout voir</a></div>
+          <div class="list">
+            <div class="it"><span><span class="num">T001-V-2026-0001</span><div class="meta" data-t="act1">Vente · Souk hebdomadaire Tamanar</div></span><b class="num">950 MAD</b></div>
+            <div class="it"><span><span class="num">T001-PR-2026-0001</span><div class="meta" data-t="act2">Production · 360 kg → 72,9 flacons (−8 %)</div></span><span class="chip">✓</span></div>
+            <div class="it"><span><span class="num">T001-MP-2026-0012</span><div class="meta">Meriem Bennani · 75 kg · C</div></span><b class="num">1 402,50 MAD</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <span class="ttl" data-t="d_actions">Actions rapides</span>
+          <div class="act">
+            <a class="btn btn-primary" href="#" data-t="d_new_intake">Nouvelle réception</a>
+            <a class="btn btn-ghost" href="#" data-t="d_new_run">Lancer production</a>
+            <a class="btn btn-ghost" href="#" data-t="d_new_sale">Nouvelle vente</a>
+            <a class="btn btn-ghost" href="#" data-t="d_new_assembly">Nouvelle AG</a>
+          </div>
+          <div style="margin-top:16px;display:flex;gap:8px;align-items:center;font-size:14px"><span class="chip warn">BIO</span><span data-t="cert_exp">expire le 31/12/2026 — dans 28 jours</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ APP: phone (field intake + offline POS) ============ -->
+  <span class="label" data-t="lbl_phone">Application · réception sur le terrain (téléphone)</span>
+  <div class="phones">
+    <div class="phone">
+      <div class="ph-top"><span class="t" data-t="nav_intake">Réception</span><span class="chip" data-t="online">● En ligne</span></div>
+      <div class="ph-body">
+        <div class="field"><label data-t="f_member">Membre</label><div class="in">Aïcha Amzil · MBR-001</div></div>
+        <div class="field"><label data-t="f_mat">Matière</label><div class="in">Fruit d’argan brut · 22 MAD/kg</div></div>
+        <div class="field"><label data-t="f_weight">Poids</label><div class="weight num">120<small> kg</small></div></div>
+        <div class="field"><label data-t="f_grade">Grade qualité</label><div class="seg" role="group"><button aria-pressed="true">A</button><button aria-pressed="false">B</button><button aria-pressed="false">C</button></div></div>
+        <p class="credit" style="margin-top:14px"><span data-t="f_credit">Crédit membre :</span> <b class="num">3 036 MAD</b> <span class="num">(22 × 1,15 × 120)</span></p>
+        <button class="btn btn-primary" style="width:100%;margin-top:16px" data-t="f_save">Enregistrer l’apport</button>
+      </div>
+      <nav class="tabbar"><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg><span data-t="tb_home">Accueil</span></a><a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M6 16l3-8h6l3 8"/></svg><span data-t="nav_intake">Réception</span></a><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4l4 6v8H5v-8l4-6z"/></svg><span data-t="nav_prod">Production</span></a><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/></svg><span data-t="tb_pos">Caisse</span></a><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span data-t="tb_more">Plus</span></a></nav>
+    </div>
+    <div class="phone">
+      <div class="ph-top"><span class="t" data-t="tb_pos">Caisse</span><span class="chip warn" data-t="offline">● Hors-ligne · 2 en attente</span></div>
+      <div class="ph-body">
+        <div class="card" style="margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:center"><div><div class="ttl">Huile d’argan 50ml</div><div class="meta" style="color:var(--muted);font-size:13px">T001-LOT-2026-0001 · <span data-t="left">62,9 en stock</span></div></div><b class="num" style="font-size:20px">95</b></div>
+          <div class="seg" style="margin-top:12px;grid-template-columns:1fr 1.2fr 1fr"><button aria-pressed="false">−</button><button aria-pressed="false" class="num" style="font-size:22px">3</button><button aria-pressed="false">+</button></div></div>
+        <div class="field"><label data-t="f_channel">Canal</label><div class="seg"><button aria-pressed="true" data-t="ch_fair">Foire</button><button aria-pressed="false" data-t="ch_shop">Magasin</button><button aria-pressed="false">B2B</button></div></div>
+        <div class="weight num" style="font-size:44px;margin-top:10px">285<small> MAD</small></div>
+        <button class="btn btn-primary" style="width:100%;margin-top:8px" data-t="f_sell">Encaisser</button>
+        <div class="toast"><span class="tick">✓</span><span data-t="toast">Vente enregistrée sur le téléphone — envoi automatique au retour du réseau.</span></div>
+      </div>
+      <nav class="tabbar"><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg><span data-t="tb_home">Accueil</span></a><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M6 16l3-8h6l3 8"/></svg><span data-t="nav_intake">Réception</span></a><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4l4 6v8H5v-8l4-6z"/></svg><span data-t="nav_prod">Production</span></a><a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/></svg><span data-t="tb_pos">Caisse</span></a><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span data-t="tb_more">Plus</span></a></nav>
+    </div>
+  </div>
+
+  <!-- ============ tokens ============ -->
+  <span class="label" data-t="lbl_tokens">Palette & typographie</span>
+  <div class="pal">
+    <div class="sw"><i style="background:#FAF9F7;box-shadow:inset 0 -1px 0 #e5e5e5"></i><div><b>Paper</b>#FAF9F7</div></div>
+    <div class="sw"><i style="background:#111111"></i><div><b>Ink</b>#111111</div></div>
+    <div class="sw"><i style="background:#14532D"></i><div><b>Coop green</b>#14532D</div></div>
+    <div class="sw"><i style="background:#D97706"></i><div><b>Saffron</b>#D97706</div></div>
+    <div class="sw"><i style="background:#B45309"></i><div><b>Saffron text</b>#B45309</div></div>
+    <div class="sw"><i style="background:#E8EDE6"></i><div><b>Sage</b>#E8EDE6</div></div>
+  </div>
+  <div class="type" style="margin-top:14px">
+    <div class="card"><div style="font:700 40px/1.05 var(--font);letter-spacing:-.035em">Inter — Pilotez votre coopérative</div><p>Interface latine · titres 600–700, interlettrage serré · chiffres tabulaires 1 215 kg</p></div>
+    <div class="card" dir="rtl" lang="ar"><div style="font:700 36px/1.4 var(--font-ar)">Cairo — سَيِّر تعاونيتك</div><p style="font-family:var(--font-ar)">الواجهة العربية والدارجة · من اليمين إلى اليسار</p></div>
+  </div>
+</main>
+
+<footer><div class="wrap" data-t="foot">Aperçu du design v2 — chiffres de démo de la Coopérative Tafoukt (T001). Pas encore l’application.</div></footer>
+
+<script>
+/* Ring = « la daïra »: the cooperative's life cycle, drawn once. Demo figures from the T001 seed. */
+const STR = {
+  fr: { brand:'Daira', n_feat:'Fonctionnalités', n_how:'Comment ça marche', n_app:'L’application', cta_login:'Se connecter',
+    tagline:'Le cercle de vie des coopératives', hero_title:'Pilotez votre coopérative, du champ jusqu’au client',
+    f1d:'Chaque kilo reçu est lié à son membre, sa parcelle et son grade qualité.',
+    cta_start:'Demander l’accès pour ma coopérative', cta_demo:'Voir la démo',
+    trust:'Pensé pour la <b>Loi 112-12</b> · Traçabilité compatible ONSSA', demo:'Démo · Coopérative Tafoukt',
+    f1t:'Traçabilité totale', how_2d:'Réception mobile : membre, matière, poids, grade → lot tracé.',
+    f3t:'Passeport QR', f3d:'Le consommateur scanne et voit les membres, les dates et le prix équitable.',
+    verified:'✓ Vérifié', pp_prod:'Produit', pp_prod_v:'Huile d’argan cosmétique 50ml', pp_mem:'Membres', pp_mem_v:'6 productrices', pp_fair:'Part revenant aux membres', pp_cert:'Certifications',
+    f6t:'Ristournes auto', f6d:'L’excédent est réparti entre membres selon apports et qualité.', div_t:'Ristournes 2026 · aperçu', div_note:'Exemple : excédent de 10 000 MAD · points = qté × facteur qualité × facteur prix · chiffres de démo',
+    how_t:'Comment ça marche', how_1t:'Demandez l’accès', how_1d:'Nous vérifions votre coopérative et vous envoyons vos identifiants par WhatsApp.',
+    how_2t:'Enregistrez les apports', how_3t:'Transformez & vendez', how_3d:'Production, QR, stock, caisse : tout le cycle de vie au même endroit.',
+    honest:'Daira ne remplace pas l’immatriculation auprès de l’ODCO. Daira simplifie le fonctionnement quotidien de votre coopérative et garde vos documents prêts.',
+    lbl_dash:'Application · tableau de bord (ordinateur)', nav_dash:'Tableau de bord', nav_intake:'Réception', nav_prod:'Production', nav_stock:'Stock & Caisse', nav_certs:'Certificats', nav_pass:'Passeport QR', nav_gov:'Gouvernance', nav_div:'Ristournes', nav_finance:'Finance',
+    d_welcome_n:'Bienvenue, Fatima Zahra', demo_chip:'Données de démo', d_members:'Membres', d_batches:'Lots reçus', d_stock:'Stock (flacons)', d_sales:'Ventes (MAD)',
+    d_recent:'Activité récente', d_view_all:'Tout voir', act1:'Vente · Souk hebdomadaire Tamanar', act2:'Production · 360 kg → 72,9 flacons (−8 %)',
+    d_actions:'Actions rapides', d_new_intake:'Nouvelle réception', d_new_run:'Lancer production', d_new_sale:'Nouvelle vente', d_new_assembly:'Nouvelle AG', cert_exp:'expire le 31/12/2026 — dans 28 jours',
+    lbl_phone:'Application · réception et caisse sur le terrain (téléphone)', online:'● En ligne', f_member:'Membre', f_mat:'Matière', f_weight:'Poids', f_grade:'Grade qualité', f_credit:'Crédit membre :', f_save:'Enregistrer l’apport',
+    tb_home:'Accueil', tb_pos:'Caisse', tb_more:'Plus', offline:'● Hors-ligne · 2 en attente', left:'62,9 en stock', f_channel:'Canal', ch_fair:'Foire', ch_shop:'Magasin', f_sell:'Encaisser',
+    toast:'Vente enregistrée sur le téléphone — envoi automatique au retour du réseau.', lbl_tokens:'Palette & typographie',
+    foot:'Aperçu du design v2 — chiffres de démo de la Coopérative Tafoukt (T001). Pas encore l’application.',
+    ring:['Apport','Transformation','Stock','Vente','Ristourne'], ringC:['2026','saison'] },
+  ar: { brand:'دائرة', n_feat:'المميزات', n_how:'كيف يعمل؟', n_app:'التطبيق', cta_login:'تسجيل الدخول',
+    tagline:'دائرة حياة التعاونيات', hero_title:'سَيِّر تعاونيتك من الحقل حتى الزبون',
+    f1d:'كل كيلوغرام مستلم مرتبط بالعضو والقطعة ودرجة الجودة.',
+    cta_start:'اطلب الولوج لتعاونيتك', cta_demo:'شاهد العرض',
+    trust:'مصمَّمة وفق <b>القانون 112-12</b> · تتبع متوافق مع ONSSA', demo:'عرض · تعاونية تفوكت',
+    f1t:'تتبع كامل', how_2d:'استلام بالهاتف: العضو، المادة، الوزن، الدرجة ← حصة مُتتبَّعة.',
+    f3t:'جواز QR', f3d:'المستهلك يمسح الرمز ويرى الأعضاء والتواريخ والسعر العادل.',
+    verified:'✓ تم التحقق', pp_prod:'المنتوج', pp_prod_v:'زيت أركان تجميلي 50 مل', pp_mem:'الأعضاء', pp_mem_v:'6 منتجات', pp_fair:'حصة الأعضاء', pp_cert:'الشهادات',
+    f6t:'منح تلقائية', f6d:'يُوزَّع الفائض على الأعضاء حسب المساهمات والجودة.', div_t:'منح 2026 · معاينة', div_note:'مثال: فائض 10 000 درهم · النقاط = الكمية × معامل الجودة × معامل الثمن · أرقام تجريبية',
+    how_t:'كيف يعمل؟', how_1t:'اطلبوا الولوج', how_1d:'نتحقق من تعاونيتكم ونرسل لكم معرّفات الدخول عبر واتساب.',
+    how_2t:'سجّلوا المساهمات', how_3t:'حوّلوا وبيعوا', how_3d:'الإنتاج وQR والمخزون والصندوق: كل دورة الحياة في مكان واحد.',
+    honest:'دائرة لا تعوّض التسجيل لدى مكتب تنمية التعاون (ODCO). دائرة تسهّل التسيير اليومي لتعاونيتكم وتحفظ وثائقكم جاهزة.',
+    lbl_dash:'التطبيق · لوحة القيادة (حاسوب)', nav_dash:'لوحة القيادة', nav_intake:'الاستلام', nav_prod:'الإنتاج', nav_stock:'المخزون والصندوق', nav_certs:'الشهادات', nav_pass:'جواز QR', nav_gov:'الحوكمة', nav_div:'المنح', nav_finance:'المالية',
+    d_welcome_n:'مرحباً، فاطمة الزهراء', demo_chip:'بيانات تجريبية', d_members:'الأعضاء', d_batches:'الحصص المستلمة', d_stock:'المخزون (قارورة)', d_sales:'المبيعات (درهم)',
+    d_recent:'النشاط الأخير', d_view_all:'عرض الكل', act1:'بيع · السوق الأسبوعي تمنار', act2:'إنتاج · 360 كغ ← 72,9 قارورة (−8٪)',
+    d_actions:'إجراءات سريعة', d_new_intake:'استلام جديد', d_new_run:'إطلاق الإنتاج', d_new_sale:'بيع جديد', d_new_assembly:'جمع عام جديد', cert_exp:'تنتهي في 31/12/2026 — بعد 28 يوماً',
+    lbl_phone:'التطبيق · الاستلام والصندوق في الميدان (هاتف)', online:'● متصل', f_member:'العضو', f_mat:'المادة', f_weight:'الوزن', f_grade:'درجة الجودة', f_credit:'رصيد العضو:', f_save:'تسجيل المساهمة',
+    tb_home:'الرئيسية', tb_pos:'الصندوق', tb_more:'المزيد', offline:'● دون اتصال · 2 في الانتظار', left:'62,9 في المخزون', f_channel:'القناة', ch_fair:'معرض', ch_shop:'متجر', f_sell:'استخلاص',
+    toast:'تم حفظ البيع في الهاتف — يُرسل تلقائياً عند عودة الشبكة.', lbl_tokens:'الألوان والخطوط',
+    foot:'معاينة تصميم v2 — أرقام تجريبية لتعاونية تفوكت (T001). ليس التطبيق بعد.',
+    ring:['المساهمة','التحويل','المخزون','البيع','المنحة'], ringC:['2026','الموسم'] }
+};
+const VALUES_BY = { fr:['1 215 kg','72,9 fl.','62,9 fl.','950 MAD','12 membres'], ar:['1 215 كغ','72,9 ق.','62,9 ق.','950 درهم','12 عضوة'] };
+function drawRing(lang){
+  const VALUES = VALUES_BY[lang], s = STR[lang], svg = document.getElementById('ring'), cx=200, cy=200, r=118;
+  const n = 5, pts = [...Array(n)].map((_,i)=>{ const a = -Math.PI/2 + i*2*Math.PI/n * (lang==='ar'?-1:1); return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; });
+  let h = `<circle class="track" cx="${cx}" cy="${cy}" r="${r}"/><circle class="arc" cx="${cx}" cy="${cy}" r="${r}" pathLength="1" transform="rotate(-90 ${cx} ${cy})${lang==='ar'?` scale(1,-1) translate(0 ${-2*cy})`:''}"/>`;
+  h += `<g class="center"><text class="big" x="${cx}" y="${cy+6}" text-anchor="middle">${s.ringC[0]}</text><text class="small" x="${cx}" y="${cy+32}" text-anchor="middle">${s.ringC[1]}</text></g>`;
+  pts.forEach(([x,y],i)=>{
+    const d = 0.35 + 1.3*(i/n) + .1, out = y < cy-10 ? -34 : 44, side = Math.abs(x-cx) < 20 ? 'middle' : (x>cx ? 'start':'end');
+    const tx = side==='middle' ? x : x + (x>cx?22:-22), ty = side==='middle' ? y+out : y+5;
+    h += `<g class="node"><circle cx="${x}" cy="${y}" r="11" style="animation-delay:${d}s"/>
+      <text x="${tx}" y="${ty-12}" text-anchor="${side}" style="animation-delay:${d+.1}s">${s.ring[i]}</text>
+      <text class="v" x="${tx}" y="${ty+12}" text-anchor="${side}" style="animation-delay:${d+.15}s">${VALUES[i]}</text></g>`;
+  });
+  svg.innerHTML = h;
+}
+function setLang(lang){
+  document.documentElement.lang = lang; document.documentElement.dir = lang==='ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(el=>{ const v = STR[lang][el.dataset.t]; if (v!==undefined) el.innerHTML = v; });
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang===lang));
+  drawRing(lang);
+}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(!/[−+0-9]/.test(b.textContent)){ g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); }}));
+setLang(new URLSearchParams(location.search).get('lang') || 'fr');
+</script>
+</body>
+</html>
