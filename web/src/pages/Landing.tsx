@@ -8,7 +8,7 @@ import { useI18n } from '../i18n';
 import { useSession } from '../auth/session';
 import { daira } from '../lib/pb';
 import { fmtM, fmtN } from '../lib/domain';
-import { Icon, Mark } from '../ui/icons';
+import { Icon, Logo } from '../ui/icons';
 import { LangSwitch } from '../ui/LangSwitch';
 import { Ring } from '../ui/Ring';
 import { errorText, useToast } from '../ui/kit';
@@ -56,7 +56,7 @@ export default function Landing() {
     <div className="min-h-dvh">
       <header className="frost sticky top-0 z-30 border-b border-ink/5">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5 text-lg font-bold tracking-tight no-underline"><Mark />Daira</Link>
+          <Link to="/" className="flex items-center no-underline"><Logo /></Link>
           <nav className="ms-auto hidden gap-6 text-[15px] text-muted md:flex">
             <a href="#features" className="no-underline hover:text-ink">{t('v2_nav_features')}</a>
             <a href="#how" className="no-underline hover:text-ink">{t('v2_nav_how')}</a>

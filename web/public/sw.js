@@ -3,8 +3,8 @@
    Hashed build assets (/assets/*) and images: cache first.
    API calls are never cached here (the POS has its own queue). */
 'use strict';
-const CACHE = 'daira-v2-shell-1';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'daira-v2-shell-2';
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/logo.png', '/icons/mark-64.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

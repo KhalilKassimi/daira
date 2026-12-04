@@ -52,12 +52,18 @@ export function Icon({ name, size = 20, ...rest }: { name: IconName; size?: numb
   );
 }
 
-/** the Daira mark: a ring with a saffron arc (echoes the hero daïra) */
+/** the Daira mark (decorative, next to a cooperative's name) */
 export function Mark({ size = 28 }: { size?: number }) {
+  return <img src="/icons/mark-64.png" width={size} height={size} alt="" aria-hidden="true" className="flex-none" />;
+}
+
+/** the full Daira logo (mark + Daira + دائرة + tagline). The PNG has a white
+    background, so it always sits in a white rounded pill, never straight on a
+    coloured surface. 32 px high on phones, 40 px from md up; width follows. */
+export function Logo() {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <circle cx="16" cy="16" r="12" fill="none" stroke="#14532D" strokeWidth="4" />
-      <path d="M16 4a12 12 0 0 1 11.4 8.3" fill="none" stroke="#D97706" strokeWidth="4" strokeLinecap="round" />
-    </svg>
+    <span className="inline-flex flex-none items-center rounded-[12px] bg-white px-2.5 py-1 ring-1 ring-ink/5">
+      <img src="/logo.png" alt="Daira — دائرة" width={477} height={160} className="h-8 w-auto md:h-10" />
+    </span>
   );
 }

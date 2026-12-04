@@ -4,7 +4,7 @@ import { useSession } from '../auth/session';
 import { useI18n } from '../i18n';
 import { ApiError } from '../lib/pb';
 import { Button, Input, errorText } from '../ui/kit';
-import { Mark } from '../ui/icons';
+import { Logo } from '../ui/icons';
 import { LangSwitch } from '../ui/LangSwitch';
 
 export default function Login() {
@@ -41,7 +41,7 @@ export default function Login() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 text-lg font-bold no-underline"><Mark />Daira</Link>
+        <Link to="/" className="flex items-center no-underline"><Logo /></Link>
         <LangSwitch />
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pb-16 pt-6 sm:items-center">

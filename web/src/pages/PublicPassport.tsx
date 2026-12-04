@@ -7,7 +7,7 @@ import { daira } from '../lib/pb';
 import type { PassportData } from '../print/templates';
 import { PassportCard } from '../ui/PassportCard';
 import { Empty, ErrorState, Loading } from '../ui/kit';
-import { Mark } from '../ui/icons';
+import { Logo } from '../ui/icons';
 import { LangSwitch } from '../ui/LangSwitch';
 
 export default function PublicPassport() {
@@ -25,7 +25,7 @@ export default function PublicPassport() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-xl items-center justify-between px-4 py-4">
-        <Link to="/" className="flex items-center gap-2.5 text-lg font-bold no-underline"><Mark />Daira</Link>
+        <Link to="/" className="flex items-center no-underline"><Logo /></Link>
         <LangSwitch />
       </header>
       <main className="mx-auto w-full max-w-xl flex-1 px-4 pb-16">

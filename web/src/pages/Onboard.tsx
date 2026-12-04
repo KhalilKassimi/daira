@@ -7,7 +7,7 @@ import { useI18n, LANGS, type Lang } from '../i18n';
 import { pb, toApiError } from '../lib/pb';
 import { BRAND_COLORS, BRAND_EMOJIS, OWNER_WA, SECTORS, isCIN, isEmail, isPhoneMA, normPhone, pbDate } from '../lib/domain';
 import { Button, Input, Select, errorText } from '../ui/kit';
-import { Icon, Mark } from '../ui/icons';
+import { Icon, Logo } from '../ui/icons';
 import { LangSwitch } from '../ui/LangSwitch';
 
 interface Data {
@@ -87,7 +87,7 @@ export default function Onboard() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 text-lg font-bold no-underline"><Mark />Daira</Link>
+        <Link to="/" className="flex items-center no-underline"><Logo /></Link>
         <LangSwitch />
       </header>
       <main className="flex flex-1 justify-center px-4 pb-16 pt-4">
