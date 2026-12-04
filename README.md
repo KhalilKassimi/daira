@@ -5,7 +5,7 @@ A Windchill-style product lifecycle system adapted to cooperatives: each coopera
 isolated workspace to manage raw-material intake from members, BOM transformation, certifications,
 QR product passports, hybrid inventory & offline POS, governance, and patronage dividends.
 
-**Live demo:** https://khalilkassimi.github.io/daira/
+**Live (v2):** https://daira-coop.vercel.app — the v1 static demo is archived at https://khalilkassimi.github.io/daira/v1/
 
 ## Features (v1 — static demo)
 - 🏢 Tenant onboarding wizard (isolated workspace per cooperative, custom branding)
@@ -20,13 +20,13 @@ QR product passports, hybrid inventory & offline POS, governance, and patronage 
 - 📱 **iPhone & Android app (PWA)** — install to Home Screen, runs full-screen offline
 
 ## Install on Android
-1. Open the live demo in **Chrome**: https://khalilkassimi.github.io/daira/
+1. Open **https://daira-coop.vercel.app** in **Chrome**
 2. Tap the menu **⋮** → **Install app** (or **Add to Home screen**)
 3. Or tap **Installer l’app** in the page when Chrome offers the install prompt
 4. Launch **Daira** from the home screen / app drawer — full screen, offline-capable
 
 ## Install on iPhone
-1. Open the live demo in **Safari**: https://khalilkassimi.github.io/daira/
+1. Open **https://daira-coop.vercel.app** in **Safari**
 2. Tap **Share** → **Add to Home Screen** → **Add**
 3. Launch **Daira** from the home screen — it opens like a native app (no Safari chrome)
 

@@ -1,51 +1,55 @@
 <!DOCTYPE html>
-<html lang="fr" dir="ltr">
+<html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Daira — دائرة | Le cercle de vie des coopératives</title>
-<meta name="description" content="Plateforme PLM multi-tenant pour coopératives marocaines — traçabilité, production, QR, stock, gouvernance.">
-
-<!-- iPhone + Android PWA -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daira — دائرة · nouvelle adresse</title>
+<meta name="description" content="Daira a une nouvelle adresse : daira-coop.vercel.app">
 <meta name="theme-color" content="#0e6b4a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Daira">
-<meta name="application-name" content="Daira">
-<meta name="format-detection" content="telephone=no">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-
-<link rel="stylesheet" href="styles.css?v=23">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="html2pdf.bundle.min.js?v=23"></script>
+<link rel="canonical" href="https://daira-coop.vercel.app/">
+<script>
+  // Old QR passport links (#/p/<coop>/<lot>) go straight to the same passport on the new site.
+  (function () {
+    var m = location.hash.match(/^#\/p\/([^/]+)\/([^/?]+)/);
+    if (m) location.replace('https://daira-coop.vercel.app/p/' + m[1] + '/' + m[2]);
+  })();
+</script>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #0e6b4a; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; color: #1c2a24; }
+  .card { background: #fff; border-radius: 20px; max-width: 460px; margin: 1.5rem; padding: 2rem 1.75rem; text-align: center;
+          box-shadow: 0 10px 40px rgba(0,0,0,.18); }
+  .card img { height: 56px; width: auto; }
+  h1 { font-size: 1.35rem; margin: 1.25rem 0 .5rem; }
+  p { margin: .4rem 0; color: #44524b; }
+  .ar { direction: rtl; font-size: 1.05rem; }
+  .go { display: inline-block; margin: 1.25rem 0 .75rem; padding: .85rem 1.4rem; border-radius: 12px;
+        background: #0e6b4a; color: #fff; font-weight: 700; text-decoration: none; }
+  .go:hover { background: #0b5a3e; }
+  .old { font-size: .9rem; }
+  .old a { color: #0e6b4a; }
+  hr { border: 0; border-top: 1px solid #e6ece9; margin: 1.25rem 0 1rem; }
+</style>
 </head>
 <body>
-<div id="app">
-  <header id="topbar" class="hidden">
-    <button id="menuBtn" class="icon-btn" aria-label="menu">☰</button>
-    <div class="brand"><span id="brandEmoji">🌿</span><span id="brandName">Daira</span></div>
-    <div class="top-actions">
-      <span id="netDot" class="net-dot" title="online">●</span>
-      <select id="langSel" class="lang-sel" aria-label="language"></select>
-    </div>
-  </header>
-  <nav id="sidenav" class="hidden"></nav>
-  <div id="scrim" class="hidden"></div>
-  <main id="view"></main>
-  <footer id="foot" class="hidden"></footer>
-</div>
-<div id="toast" class="hidden"></div>
-<div id="pwaInstall" class="pwa-install hidden" role="dialog" aria-live="polite"></div>
-<script src="qrcode.min.js?v=23"></script>
-<script src="domain.js?v=23"></script>
-<script src="seed.js?v=23"></script>
-<script src="i18n.js?v=23"></script>
-<script src="app.js?v=23"></script>
+  <main class="card">
+    <img src="logo.png" alt="Daira — دائرة" width="477" height="160">
+    <h1>Daira a déménagé</h1>
+    <p>La nouvelle version de Daira est maintenant en ligne.</p>
+    <p class="ar">دائرة انتقلت إلى عنوان جديد — النسخة الجديدة متوفرة الآن.</p>
+    <a class="go" href="https://daira-coop.vercel.app/">daira-coop.vercel.app →</a>
+    <hr>
+    <p class="old">Besoin de l'ancienne version (pour récupérer une sauvegarde) ?
+      <a href="v1/">Ouvrir l'ancienne version</a></p>
+    <p class="old ar">تحتاج النسخة القديمة؟ <a href="v1/">افتح النسخة القديمة</a></p>
+  </main>
+<script>
+  // Replace the old v1 offline cache on phones that installed it.
+  // Only when an old worker still controls this page, so it runs once and never loops.
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller)
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
 </body>
 </html>
