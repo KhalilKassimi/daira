@@ -1,5 +1,7 @@
 # Phase 3 — preview deployed (waiting for Phase 4 approval)
 
+> Superseded: Phase 4 is done and v2 is live. Current setup: [PHASE4-LIVE.md](PHASE4-LIVE.md).
+
 | Piece | Where | Plan |
 |---|---|---|
 | API (PocketBase) | https://daira-api.fly.dev — app `daira-api`, region `fra` | Fly, one `shared-cpu-1x` 256 MB machine (auto-stops when idle) + 1 GB volume |
