@@ -156,7 +156,11 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
   // ---- public passport ----
   const pp = await req('GET', `/api/daira/passport/${lot.lot_code}`);
   ok('public passport works without login', pp.status === 200 && pp.json.data.tenant.code === 'T001' && pp.json.data.members.length === 6, pp.text.slice(0, 200));
-  const v1 = await req('GET', `/api/daira/passport/${lot.lot_code}?sig=${pp.json.meta.sig}`);
+  ok('anonymous passport read does not leak the signature', pp.json.meta.sig === undefined);
+  const ppOwn = await req('GET', `/api/daira/passport/${lot.lot_code}`, { token: mgr });
+  const ppOther = await req('GET', `/api/daira/passport/${lot.lot_code}`, { token: other });
+  ok('signature goes to the lot\'s own cooperative only', typeof ppOwn.json.meta.sig === 'string' && ppOther.json.meta.sig === undefined, JSON.stringify(ppOther.json && ppOther.json.meta));
+  const v1 = await req('GET', `/api/daira/passport/${lot.lot_code}?sig=${ppOwn.json.meta.sig}`);
   const v2 = await req('GET', `/api/daira/passport/${lot.lot_code}?sig=deadbeef`);
   ok('passport signature verifies; a forged one does not', v1.json.meta.verified === true && v2.json.meta.verified === false);
   const ppMissing = await req('GET', '/api/daira/passport/T001-LOT-1999-9999');

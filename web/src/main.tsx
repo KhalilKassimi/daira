@@ -10,6 +10,7 @@ import App from './App';
 import { I18nProvider } from './i18n';
 import { SessionProvider } from './auth/session';
 import { ToastProvider } from './ui/kit';
+import { PrintProvider } from './print/PrintProvider';
 
 const qc = new QueryClient({
   defaultOptions: {
@@ -22,9 +23,11 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={qc}>
       <I18nProvider>
         <ToastProvider>
-          <SessionProvider>
-            <App />
-          </SessionProvider>
+          <PrintProvider>
+            <SessionProvider>
+              <App />
+            </SessionProvider>
+          </PrintProvider>
         </ToastProvider>
       </I18nProvider>
     </QueryClientProvider>

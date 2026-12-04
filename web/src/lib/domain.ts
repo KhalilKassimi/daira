@@ -69,7 +69,8 @@ export const isEmail = (v: string) => /^\S+@\S+\.\S+$/.test(String(v || '').trim
 
 /* ---------- formatting (v1: fr-FR grouping, ISO dates) ---------- */
 export const fmtN = (n: number, max = 2) => Number(n || 0).toLocaleString('fr-FR', { maximumFractionDigits: max });
-export const fmtM = (n: number) => fmtN(n) + ' MAD';
+/** amount in dirhams; wrapped in an LTR isolate (U+2066…U+2069) so Arabic text shows « 950 MAD », not « MAD 950 » */
+export const fmtM = (n: number) => '⁦' + fmtN(n) + ' MAD⁩';
 export const fmtD = (iso?: string | null) => {
   if (!iso) return '';
   try { return new Date(String(iso).replace(' ', 'T')).toISOString().slice(0, 10); } catch { return ''; }

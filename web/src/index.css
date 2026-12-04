@@ -51,8 +51,8 @@
   .btn-quiet:hover:not([disabled]) { background: var(--color-sage); color: var(--color-ink); }
   .btn-danger { background: transparent; color: var(--color-danger); box-shadow: inset 0 0 0 1.5px rgba(185,28,28,.35); }
   .btn-danger:hover:not([disabled]) { background: var(--color-danger-soft); }
-  .btn-wa { background: #128C4B; color: #fff; } /* WhatsApp green darkened to 4.8:1 */
-  .btn-wa:hover:not([disabled]) { background: #0E7340; }
+  .btn-wa { background: #0E7340; color: #fff; } /* WhatsApp green darkened to 5.9:1 (WCAG AA) */
+  .btn-wa:hover:not([disabled]) { background: #0B5F35; }
   .btn-sm { min-height: 40px; padding: 0 16px; font-size: 14px; }
   .btn-block { width: 100%; }
 

@@ -180,8 +180,20 @@ routerAdd('GET', '/api/daira/passport/{lotCode}', (e) => {
     const payload = D.buildPassport($app, e.request.pathValue('lotCode'));
     const sig = D.signPassport(payload);
     const given = e.request.url.query().get('sig');
-    const meta = { sig, alg: 'HS256' };
+    const meta = { alg: 'HS256' };
     if (given) meta.verified = $security.equal(given, sig);
+    // the signature itself goes only to a signed-in member of the lot's own
+    // cooperative (or the platform owner) — handing it to anonymous callers
+    // would let anyone forge the "verified" badge for any lot code.
+    const u = e.auth;
+    if (u && u.collection().name === 'users') {
+      let own = false;
+      if (u.getString('role') === 'super_admin') own = true;
+      else {
+        try { own = $app.findFirstRecordByData('tenants', 'code', payload.tenant.code).id === u.getString('tenant'); } catch (_) { own = false; }
+      }
+      if (own) meta.sig = sig;
+    }
     return { __status: 200, body: { data: payload, meta } };
   });
 });
