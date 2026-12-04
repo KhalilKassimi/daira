@@ -1,0 +1,3 @@
+# GitHub Pages serves only the notice page and the archived v1 app.
+# The v2 source (built and hosted on Vercel / Fly) is not published here.
+exclude: [web, backend, docs]
