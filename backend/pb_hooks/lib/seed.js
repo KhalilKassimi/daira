@@ -138,8 +138,16 @@ function seedDemo(app) {
     ['Énergie & maintenance', 'exp', 8000], ['تعويضات التسيير', 'exp', 14400], ['Formation membres', 'exp', 6000],
   ].forEach(([label, kind, planned]) => put('budgets', { year, label, kind, planned }));
 
-  // --- extra user (supervisor role demo) ---
-  D.createUser(app, { username: 'T001-sup', name: 'Yasmine El Amrani', phone: '0622000000', role: 'supervisor', tenant: T, password: '123456' });
+  // The demo logins are printed on the login page, so they are READ-ONLY
+  // (security audit H-01). The seed above ran as manager; demote the owner now.
+  // On a brand-new database this runs before migration 1790000004 adds the
+  // "viewer" option; that migration then converts the demo users itself.
+  const roleValues = app.findCollectionByNameOrId('users').fields.getByName('role').values; // Go slice
+  let hasViewer = false;
+  for (let i = 0; i < roleValues.length; i++) if (roleValues[i] === 'viewer') hasViewer = true;
+  // --- second demo login (supervisor in v1; read-only like T001) ---
+  D.createUser(app, { username: 'T001-sup', name: 'Yasmine El Amrani', phone: '0622000000', role: hasViewer ? 'viewer' : 'supervisor', tenant: T, password: '123456' });
+  if (hasViewer) { owner.set('role', 'viewer'); app.save(owner); }
 
   return tenant;
 }
@@ -152,8 +160,8 @@ function ensurePlatformAdmin(app) {
     return false;
   } catch (_) {}
   const D = require(`${__hooks}/lib/daira.js`);
-  const pw = $os.getenv('DAIRA_ADMIN_PASSWORD') || 'daira2026';
-  if (!$os.getenv('DAIRA_ADMIN_PASSWORD')) app.logger().warn('DAIRA_ADMIN_PASSWORD not set: platform admin uses the public demo password — set it before go-live');
+  const pw = $os.getenv('DAIRA_ADMIN_PASSWORD');
+  if (!pw || pw.length < 12) throw new Error('DAIRA_ADMIN_PASSWORD must be set (12+ chars) before the platform admin is created');
   D.createUser(app, { username: 'admin', name: 'Daira Platform', role: 'super_admin', password: pw });
   return true;
 }

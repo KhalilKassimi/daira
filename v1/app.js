@@ -304,7 +304,6 @@ function vLogin(V, tab) {
     <label class="f">${esc(t('login_user'))}<input id="lg_u" autocomplete="username" placeholder="${tab==='admin'?'admin':'T001'}" ${tab==='admin'?'value="admin"':''}></label>
     <label class="f">${esc(t('login_pin'))}<input id="lg_p" type="password" autocomplete="current-password"></label>
     <button class="btn" id="lg_go">🔑 ${esc(t('login_go'))}</button>
-    ${tab==='admin'?`<button class="btn ghost" id="lg_fill" style="margin-top:.6rem">⚡ ${esc(t('quick_login'))}</button>`:''}
     <button class="btn ghost" onclick="demoLogin()" style="margin-top:.7rem">👀 ${esc(t('view_demo'))} <span class="muted">— T001 / 123456</span></button>
     <p style="text-align:center;margin-top:1rem" class="muted">${esc(t('login_noaccess'))} <a href="#/onboard">${esc(t('request_access'))}</a></p>
     <p style="text-align:center"><a href="#/">${esc(t('nav_home'))}</a></p></div>`;
@@ -325,8 +324,6 @@ function vLogin(V, tab) {
   };
   $('#lg_go').onclick = go;
   $('#lg_p').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-  const lf = $('#lg_fill');
-  if (lf) lf.onclick = () => { $('#lg_u').value = 'admin'; $('#lg_p').value = 'daira2026'; };
 }
 
 /* ---------------- onboarding wizard (validated) ---------------- */

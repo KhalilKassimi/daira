@@ -24,8 +24,8 @@ backend/.bin/pocketbase.exe serve --dir=backend/pb_data --hooksDir=backend/pb_ho
 node backend/scripts/smoke-test.mjs http://127.0.0.1:8090
 ```
 Demo logins: cooperative `T001` / `123456` (manager), `T001-sup` / `123456` (supervisor),
-platform console `admin` / `DAIRA_ADMIN_PASSWORD` (falls back to the v1 demo `daira2026` when unset —
-**set it before real cooperatives join**).
+platform console `admin` / `DAIRA_ADMIN_PASSWORD` (required: with no value the first start aborts,
+there is no fallback password).
 
 ## API
 - Plain CRUD: standard `/api/collections/{name}/records` — the API rules allow a user to see and

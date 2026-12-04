@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Daira — دائرة · nouvelle adresse</title>
 <meta name="description" content="Daira a une nouvelle adresse : daira-coop.vercel.app">
@@ -9,13 +11,7 @@
 <link rel="icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="canonical" href="https://daira-coop.vercel.app/">
-<script>
-  // Old QR passport links (#/p/<coop>/<lot>) go straight to the same passport on the new site.
-  (function () {
-    var m = location.hash.match(/^#\/p\/([^/]+)\/([^/?]+)/);
-    if (m) location.replace('https://daira-coop.vercel.app/p/' + m[1] + '/' + m[2]);
-  })();
-</script>
+<script src="notice.js"></script>
 <style>
   body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
          background: #0e6b4a; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; color: #1c2a24; }
@@ -45,11 +41,5 @@
       <a href="v1/">Ouvrir l'ancienne version</a></p>
     <p class="old ar">تحتاج النسخة القديمة؟ <a href="v1/">افتح النسخة القديمة</a></p>
   </main>
-<script>
-  // Replace the old v1 offline cache on phones that installed it.
-  // Only when an old worker still controls this page, so it runs once and never loops.
-  if ('serviceWorker' in navigator && navigator.serviceWorker.controller)
-    navigator.serviceWorker.register('sw.js').catch(function () {});
-</script>
 </body>
 </html>

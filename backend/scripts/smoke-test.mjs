@@ -2,10 +2,11 @@
 /* DAIRA v2 backend smoke test — run against a local or deployed PocketBase.
    Usage: node backend/scripts/smoke-test.mjs [baseUrl]
    Needs the demo seed (T001) and the platform admin password in
-   DAIRA_ADMIN_PASSWORD (defaults to the demo one).
+   DAIRA_ADMIN_PASSWORD (required, no default).
    Creates one extra test cooperative through the moderated flow. */
 const B = (process.argv[2] || process.env.DAIRA_API || 'http://127.0.0.1:8090').replace(/\/$/, '');
-const ADMIN_PW = process.env.DAIRA_ADMIN_PASSWORD || 'daira2026';
+const ADMIN_PW = process.env.DAIRA_ADMIN_PASSWORD;
+if (!ADMIN_PW) { console.error('set DAIRA_ADMIN_PASSWORD'); process.exit(2); }
 const results = [];
 const ok = (name, cond, detail) => { results.push({ name, pass: !!cond, detail }); console.log((cond ? 'PASS ' : 'FAIL ') + name + (detail && !cond ? '  → ' + detail : '')); };
 
@@ -40,15 +41,49 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     ds.status === 200 && near(ds.json.data.intake_kg, 1215) && ds.json.data.members === 12 && near(ds.json.data.sales_mad, 950), ds.text);
 
   // ---- logins ----
-  const mgr = await login('T001', '123456');
-  const sup = await login('T001-sup', '123456');
-  const sa = await login('admin', ADMIN_PW);
-  ok('demo login T001 (manager) works', !!mgr);
-  ok('demo login T001-sup (supervisor) works', !!sup);
+  // The public demo logins (printed on the login page) are read-only viewers
+  // (security audit H-01). Write tests run as a temporary manager + supervisor
+  // that the platform admin creates in T001 and deletes at the end.
+  const demo = await login('T001', '123456');
+  const demoSup = await login('T001-sup', '123456');
+  const sa = sa0; // one admin login: auth is rate-limited to 10/min per IP
+  ok('demo login T001 works', !!demo);
+  ok('demo login T001-sup works', !!demoSup);
   ok('platform admin login works', !!sa);
+  const dme = await req('GET', '/api/daira/me', { token: demo });
+  ok('demo users are read-only viewers (only member.read)', dme.json?.data?.user?.role === 'viewer' && dme.json.data.permissions.join() === 'member.read', JSON.stringify(dme.json?.data?.permissions));
+  const T1 = dme.json.data.tenant.id;
+  const tmpPw = 'Smk-' + crypto.randomUUID();
+  const stamp = Date.now().toString(36);
+  const mkUser = (role) => req('POST', '/api/collections/users/records', { token: sa, body: { username: 'smoke-' + role + '-' + stamp, name: 'Smoke ' + role, role, tenant: T1, password: tmpPw, passwordConfirm: tmpPw } });
+  const tmpM = await mkUser('manager'), tmpS = await mkUser('supervisor');
+  ok('platform admin creates temporary test accounts in T001', tmpM.status === 200 && tmpS.status === 200, tmpM.text + tmpS.text);
+  const mgr = await login(tmpM.json.username, tmpPw);
+  const sup = await login(tmpS.json.username, tmpPw);
   const me = await req('GET', '/api/daira/me', { token: mgr });
   ok('/me returns tenant T001 + permissions', me.json?.data?.tenant?.code === 'T001' && me.json.data.permissions.includes('dividend.run'));
-  const T1 = me.json.data.tenant.id;
+
+  // ---- read-only demo (H-01) ----
+  const dMembers = await list(demo, 'members');
+  ok('demo can read its cooperative (12 members)', dMembers.totalItems === 12, String(dMembers.totalItems));
+  const dLots = (await list(demo, 'finished_lots')).items;
+  const w1 = await req('POST', '/api/collections/members/records', { token: demo, body: { tenant: T1, code: 'X', name: 'Intrus démo', status: 'active' } });
+  const w2 = await req('PATCH', '/api/collections/members/records/' + dMembers.items[0].id, { token: demo, body: { name: 'Modifié' } });
+  const w3 = await req('DELETE', '/api/collections/members/records/' + dMembers.items[0].id, { token: demo });
+  ok('demo cannot create / update / delete a member', w1.status >= 400 && w2.status >= 400 && w3.status >= 400, [w1.status, w2.status, w3.status].join());
+  const w4 = await req('POST', '/api/daira/sales', { token: demoSup, body: { items: [{ lotId: dLots[0].id, qty: 1 }], idempotencyKey: 'demo-' + stamp } });
+  const w5 = await req('POST', '/api/daira/intake', { token: demo, body: { memberId: dMembers.items[0].id, qty: 1, grade: 'A' } });
+  ok('demo cannot sell or record an intake (403)', w4.status === 403 && w5.status === 403, [w4.status, w5.status].join());
+  const dUsers = (await list(demo, 'users')).items;
+  const w6 = await req('PATCH', '/api/collections/users/records/' + dme.json.data.user.id, { token: demo, body: { oldPassword: '123456', password: 'hijack123', passwordConfirm: 'hijack123' } });
+  const supRec = dUsers.find((u) => u.username === 'T001-sup');
+  const w7 = supRec ? await req('PATCH', '/api/collections/users/records/' + supRec.id, { token: demo, body: { password: 'hijack123', passwordConfirm: 'hijack123' } }) : { status: 0 };
+  const w8 = await req('POST', '/api/collections/users/records', { token: demo, body: { username: 'x-' + stamp, role: 'member', tenant: T1, password: 'hijack123', passwordConfirm: 'hijack123' } });
+  ok('demo cannot change its password, reset another, or add a user', w6.status >= 400 && w7.status >= 400 && w8.status >= 400, [w6.status, w7.status, w8.status].join());
+  const w9 = await req('PATCH', '/api/collections/tenants/records/' + T1, { token: demo, body: { name: 'Hacked' } });
+  const w10 = await req('GET', '/api/daira/export', { token: demo });
+  ok('demo cannot edit the cooperative or export it', w9.status >= 400 && w10.status === 403, [w9.status, w10.status].join());
+  ok('demo still logs in with the public password after the attempts', !!(await login('T001', '123456')) && !!(await login('T001-sup', '123456')));
 
   // ---- seed sanity ----
   const members = await list(mgr, 'members');
@@ -189,6 +224,11 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     const rcv = await req('POST', `/api/daira/purchase-orders/${po.json.id}/receive`, { token: mgr, body: {} });
     ok('receiving the PO books the expense', rcv.status === 200 && !!rcv.json.data.expense_id, rcv.text.slice(0, 200));
   }
+
+  // ---- cleanup: temporary accounts gone, demo back to its seeded state ----
+  for (const u of [tmpM, tmpS]) if (u.json?.id) await req('DELETE', '/api/collections/users/records/' + u.json.id, { token: sa });
+  const rs2 = await req('POST', '/api/daira/console/demo-reset', { token: sa });
+  ok('cleanup: demo reset back to the seeded figures', rs2.status === 200, rs2.text);
 
   const pass = results.filter((r) => r.pass).length;
   console.log(`\n${pass}/${results.length} passed`);

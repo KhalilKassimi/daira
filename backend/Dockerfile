@@ -1,5 +1,5 @@
 # DAIRA v2 API — PocketBase (pinned) + Daira migrations and hooks.
-FROM alpine:3.20
+FROM alpine:3.25
 
 ARG PB_VERSION=0.40.6
 # sha256 of pocketbase_${PB_VERSION}_linux_amd64.zip from the official release checksums.txt

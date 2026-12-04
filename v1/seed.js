@@ -4,13 +4,23 @@
    ============================================================ */
 'use strict';
 
+/* v1 PINs are demo-only local locks: they protect data kept in THIS browser,
+   there is no server. The platform-admin PIN is random per browser and never
+   shipped in the code (security audit H-02 / L-04). Browsers seeded before
+   keep the PIN they already had. Backups need no admin login: see banner.js. */
+function randomAdminPin() {
+  const a = new Uint32Array(3);
+  (self.crypto || window.crypto).getRandomValues(a);
+  return Array.from(a, (n) => n.toString(36)).join("");
+}
+
 function dairaSeed() {
   const DB = Daira.DB();
   // migration: backfill credentials for DBs seeded before auth existed
   // migration 2 (Loi 112-12): compliance fields + member fonction
   try {
     const sa = DB.users['usr_superadmin'];
-    if (sa && !sa.username) { sa.username = 'admin'; sa.pin_hash = Daira.hashPin('daira2026'); }
+    if (sa && !sa.username) { sa.username = 'admin'; sa.pin_hash = Daira.hashPin(randomAdminPin()); }
     Object.values(DB.tenants).forEach(tn => {
       const owner = Object.values(DB.users).find(u => u.tenant_id === tn.id && u.is_owner);
       if (owner && !owner.username) { owner.username = tn.code; owner.pin_hash = Daira.hashPin('123456'); }
@@ -52,7 +62,7 @@ function dairaSeed() {
   // platform super-admin (platform scope, sees all tenants)
   const saId = 'usr_superadmin';
   DB.users[saId] = { id: saId, tenant_id: '*', name: 'Daira Platform', phone: '', role: 'super_admin',
-    is_owner: false, username: 'admin', pin_hash: Daira.hashPin('daira2026'),
+    is_owner: false, username: 'admin', pin_hash: Daira.hashPin(randomAdminPin()),
     created_at: new Date().toISOString() };
 
   // --- provision demo tenant -----------------------------------------

@@ -2,6 +2,7 @@
 <html lang="fr" dir="ltr">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Daira — دائرة | Le cercle de vie des coopératives</title>
 <meta name="description" content="Plateforme PLM multi-tenant pour coopératives marocaines — traçabilité, production, QR, stock, gouvernance.">
@@ -26,7 +27,7 @@
 <script src="html2pdf.bundle.min.js?v=23"></script>
 </head>
 <body>
-<div style="background:#fff4d6;color:#5a4300;text-align:center;padding:.5rem 1rem;font:600 14px/1.4 system-ui,sans-serif">Ancienne version — sauvegarde possible via Admin → « Sauvegarde &amp; données ». Nouvelle Daira : <a href="https://daira-coop.vercel.app" style="color:#0e6b4a">daira-coop.vercel.app</a> · <span dir="rtl">نسخة قديمة — النسخة الجديدة على الرابط أعلاه</span></div>
+<div style="background:#fff4d6;color:#5a4300;text-align:center;padding:.5rem 1rem;font:600 14px/1.4 system-ui,sans-serif">Ancienne version — <button id="v1_backup" type="button" style="font:inherit;color:#0e6b4a;background:#fff;border:1px solid #d9c48a;border-radius:8px;padding:.1rem .5rem;cursor:pointer">Télécharger mes données (JSON)</button> Nouvelle Daira : <a href="https://daira-coop.vercel.app" style="color:#0e6b4a">daira-coop.vercel.app</a> · <span dir="rtl">نسخة قديمة — زر التحميل يحفظ بياناتك · النسخة الجديدة على الرابط أعلاه</span></div>
 <div id="app">
   <header id="topbar" class="hidden">
     <button id="menuBtn" class="icon-btn" aria-label="menu">☰</button>
@@ -45,8 +46,9 @@
 <div id="pwaInstall" class="pwa-install hidden" role="dialog" aria-live="polite"></div>
 <script src="qrcode.min.js?v=23"></script>
 <script src="domain.js?v=23"></script>
-<script src="seed.js?v=23"></script>
-<script src="i18n.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="seed.js?v=24"></script>
+<script src="i18n.js?v=24"></script>
+<script src="app.js?v=24"></script>
+<script src="banner.js?v=24"></script>
 </body>
 </html>

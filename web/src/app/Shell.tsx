@@ -10,14 +10,14 @@ import { NAV, PLATFORM_NAV, TABBAR } from './nav';
 import { useOnline, usePendingSales } from '../pos/queue';
 
 export function Shell() {
-  const { user, tenant, isPlatform, can, logout } = useSession();
+  const { user, tenant, isPlatform, canSee, logout } = useSession();
   const { t, pick } = useI18n();
   const nav = useNavigate();
   const loc = useLocation();
   const [more, setMore] = useState(false);
   const online = useOnline();
   const pending = usePendingSales();
-  const links = isPlatform ? PLATFORM_NAV : NAV.filter((n) => !n.perm || can(n.perm));
+  const links = isPlatform ? PLATFORM_NAV : NAV.filter((n) => !n.perm || canSee(n.perm));
 
   useEffect(() => { setMore(false); window.scrollTo(0, 0); }, [loc.pathname]);
   // cooperative branding colour drives the primary button (v1 applyBranding)

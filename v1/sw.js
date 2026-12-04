@@ -7,9 +7,10 @@ const PRECACHE = [
   './index.html',
   './styles.css?v=23',
   './domain.js?v=23',
-  './seed.js?v=23',
-  './i18n.js?v=23',
-  './app.js?v=23',
+  './seed.js?v=24',
+  './i18n.js?v=24',
+  './app.js?v=24',
+  './banner.js?v=24',
   './qrcode.min.js?v=23',
   './html2pdf.bundle.min.js?v=23',
   './manifest.webmanifest',
@@ -68,7 +69,7 @@ self.addEventListener('fetch', event => {
     caches.match(req).then(cached => {
       if (cached) return cached;
       return fetch(req).then(res => {
-        if (res && res.ok && (url.pathname.match(/\.(js|css|png|jpg|jpeg|webp|svg|woff2?|webmanifest)$/) || url.search.includes('v=23'))) {
+        if (res && res.ok && (url.pathname.match(/\.(js|css|png|jpg|jpeg|webp|svg|woff2?|webmanifest)$/) || /[?&]v=d+/.test(url.search))) {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(req, copy));
         }

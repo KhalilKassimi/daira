@@ -1,0 +1,5 @@
+# Daira: only the home page is meant for search engines. The app needs a login,
+# and product passports (/p/...) are opened from the QR code, not from search.
+User-agent: *
+Allow: /$
+Disallow: /

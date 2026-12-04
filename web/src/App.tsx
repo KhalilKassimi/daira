@@ -46,10 +46,10 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 /** a module the role can't use sends back to the dashboard (v1 guard()) */
 function Perm({ perm, children }: { perm: string; children: ReactNode }) {
-  const { can, isPlatform } = useSession();
+  const { canSee, isPlatform } = useSession();
   const { t } = useI18n();
   const toast = useToast();
-  const ok = !isPlatform && can(perm);
+  const ok = !isPlatform && canSee(perm);
   useEffect(() => { if (!ok) toast(t('no_perm'), 'err'); }, [ok, toast, t]);
   return ok ? <>{children}</> : <Navigate to={isPlatform ? '/platform' : '/dash'} replace />;
 }

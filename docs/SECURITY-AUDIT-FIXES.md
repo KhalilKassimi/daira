@@ -1,0 +1,91 @@
+# Security audit fixes (audit of 2026-12-04)
+
+Branch `security-fixes` (from `main`). Preview only: nothing here is merged to `main`, and the Fly API
+(`daira-api`, which is production) has **not** been redeployed. The audit found no Critical issue.
+Order of work: H-02, H-01, M-01 + M-02, M-03, then the Lows.
+
+## H-02: old admin password shipped in the bundle, and a code fallback to it
+
+| File | Change |
+|---|---|
+| `web/src/i18n/v1.ts` | Removed the three `login_fill` strings (FR / AR / Darija). They were unused in v2 but shipped in the bundle. |
+| `v1/i18n.js` | Same keys removed. |
+| `v1/app.js` | Removed the "Connexion rapide" button that filled in the admin login. |
+| `v1/seed.js` | The v1 platform-admin PIN is now random per browser (`crypto.getRandomValues`). It was hard-coded before. Browsers seeded earlier keep the PIN they already had. v1 PINs are demo-only local locks: the data never leaves the browser. |
+| `v1/banner.js` (new), `v1/index.html` | The "old version" banner has a **Télécharger mes données (JSON)** button. v1 users can save their data without the admin login, in the same file format as Admin → « Sauvegarde & données ». No security loss: that data is already readable by whoever holds the device. |
+| `backend/pb_hooks/lib/seed.js` | `ensurePlatformAdmin()` has no fallback any more. If `DAIRA_ADMIN_PASSWORD` is unset or shorter than 12 characters, the seed throws and the first start aborts. |
+| `backend/scripts/smoke-test.mjs` | Requires `DAIRA_ADMIN_PASSWORD` (no default). |
+| `ARCHITECTURE.md`, `backend/README.md`, `docs/PHASE3-PREVIEW.md` | The old value is removed from the docs. |
+
+The value is still in the git history (the repo is public). It no longer opens anything on the server: one login
+attempt with it on 2026-12-04 returned **400**.
+
+## H-01: the public demo account had full manager powers
+
+The demo stays public: its logins are still shown on purpose. What changed is its **powers**. I chose the
+audit's preferred fix, a new read-only role, over the cheaper write-blocking guard.
+
+| File | Change |
+|---|---|
+| `backend/pb_migrations/1790000004_daira_viewer_role.js` (new) | Adds role `viewer` to `users.role`. A viewer may not update its own user record, so the demo password cannot be changed. Every user of the `is_demo` cooperative (T001, T001-sup) becomes `viewer`. The down migration restores manager / supervisor. |
+| `backend/pb_hooks/lib/daira.js` | `viewer` added to `ROLES`; it has only `member.read`. |
+| `backend/pb_hooks/lib/seed.js` | The demo is still seeded through the real domain functions as manager, then the owner is demoted to `viewer` and T001-sup is created as `viewer`. On a brand-new database the role does not exist yet when the seed runs, so migration 0004 converts the users instead. |
+| `web/src/lib/domain.ts` | `viewer` role, `member.read` only (same matrix as the server). |
+| `web/src/auth/session.tsx`, `app/Shell.tsx`, `App.tsx`, `pages/Docs.tsx` | New `canSee()`: the demo can **open** every cooperative module as a manager would. Action buttons still use `can()`, and the server refuses every write: the user sees « Action non autorisée pour votre rôle. » |
+| `web/src/i18n/v2.ts` | Demo banner now says "read-only" (FR / AR / Darija). `role_viewer` label added. |
+
+Why it holds: collection list/view rules do not depend on the role (same tenant only). Every
+create/update/delete rule names its roles explicitly, and `viewer` is in none of them. Every `/api/daira` write
+route calls `requirePerm`, and a viewer only has `member.read`.
+
+## M-01 + M-02: CSP everywhere, HSTS on the API
+
+| Where | Change |
+|---|---|
+| `web/vercel.json` | `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://daira-api.fly.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. The existing headers are unchanged. Vercel already sends HSTS on `*.vercel.app`. |
+| `backend/pb_hooks/daira_headers.pb.js` (new) | Global middleware on every API response: `Strict-Transport-Security: max-age=63072000; includeSubDomains`, `Referrer-Policy`, `Permissions-Policy`, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy`. CSP is `default-src 'none'` for JSON. The admin UI `/_/` gets a policy that still lets its own bundle run. Uploaded files `/api/files/` get only `frame-ancestors 'none'`, so the browser's PDF viewer keeps working. |
+| `index.html` (Pages notice), `notice.js` (new) | The inline scripts moved to `notice.js`. CSP `<meta>` with `script-src 'self'` and `default-src 'none'`. `frame-ancestors` is left out: browsers ignore it in a `<meta>` (and log an error), and GitHub Pages cannot send headers. So `notice.js` refuses to be shown inside another site's frame instead. |
+| `v1/index.html` | CSP `<meta>` that allows Google Fonts. `script-src` keeps `'unsafe-inline'` because v1 has 15 inline `onclick` handlers; rewriting the archived app was out of scope. External scripts are still blocked. `v1/banner.js` has the same anti-framing script as the notice page. |
+
+## M-03: PocketBase admin UI (/_/) is public; MFA
+
+Checked on production (read-only) on 2026-12-04:
+- **MFA is not enabled, and I did not enable it.** In PocketBase 0.40, superuser MFA needs a second
+  method, an emailed one-time code (OTP), and **SMTP is not configured** (`smtp.enabled: false`). Turning MFA
+  on now would lock out the only superuser. What Khalil must do himself, in `https://daira-api.fly.dev/_/`:
+  1. Settings → Mail settings: enter an SMTP sender (any free transactional mail account) and click
+     "Send test email" until it arrives.
+  2. Collections → `_superusers` → ⚙ Options: enable **OTP**, then enable **MFA**, and save.
+  3. Log out and log in again: password, then the emailed code.
+- There is 1 superuser, with a strong random password (from `backend/.env`).
+- Logs: kept 14 days, `logIP: true`. Failed logins are visible: 7 failed auth requests were on record. Login
+  endpoints are rate-limited to 10 per minute per IP.
+- The admin UI is not linked from any page.
+
+## Lows
+
+| Item | Change |
+|---|---|
+| L-03 | `web/public/robots.txt`: only the home page may be indexed. The app and the passports (`/p/...`, which name members) are disallowed. **`security.txt` is not in this commit**: the privacy guard on this machine blocked writing the email address. Khalil adds it with the command in the report. |
+| L-05 | `backend/Dockerfile`: `alpine:3.20` → `alpine:3.25` (current stable). Built and tested at the next Fly deploy (there is no Docker locally). |
+| L-02 | `Server: Fly/...` is added by the Fly proxy after the app answers. Neither Fly nor PocketBase can remove it. **Accepted.** |
+| L-01 | Covered by the CSP `<meta>` on the notice page (M-01). |
+| L-04 | Covered by the random v1 admin PIN (H-02). |
+
+## Deliberately NOT changed
+
+- **M-04, the public passport payload** (member names and payouts). It stays as designed, unless Khalil decides
+  otherwise.
+- Fly production secrets: untouched.
+- The Fly API itself: these backend changes are **not deployed**. They are tested on local copies only (see
+  below). Fly has a single app, which is production, so deploying is Khalil's call.
+
+## Verification
+
+- Typecheck: clean. Lint: warnings only (0 errors). Production build: OK.
+- Backend smoke test: **62/62** on a fresh local database (the 53 earlier checks plus the new read-only demo
+  checks). The upgrade path was also tested on a copy of the existing data: T001 becomes `viewer` with
+  `member.read` only.
+- Bundle: 0 occurrences of the old password.
+- Old password on production `/login/admin`: 400.
+- Headers on the preview, on the local API and on GitHub Pages: see the report in the session.

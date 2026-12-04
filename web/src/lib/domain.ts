@@ -3,7 +3,7 @@
    used for instant previews (intake credit, Art. 69 split) and form
    validation, so the UI shows the same numbers the server will book. */
 
-export type Role = 'super_admin' | 'manager' | 'supervisor' | 'member';
+export type Role = 'super_admin' | 'manager' | 'supervisor' | 'member' | 'viewer';
 export type Grade = 'A' | 'B' | 'C';
 
 export const GRADE_TABLE: Record<Grade, { priceFactor: number; qualityFactor: number; label: string }> = {
@@ -17,7 +17,7 @@ export const PERMISSIONS: Record<string, Role[]> = {
   'tenant.provision': ['super_admin'],
   'tenant.configure': ['super_admin', 'manager'],
   'member.create': ['super_admin', 'manager'],
-  'member.read': ['super_admin', 'manager', 'supervisor', 'member'],
+  'member.read': ['super_admin', 'manager', 'supervisor', 'member', 'viewer'],
   'intake.create': ['super_admin', 'manager', 'supervisor'],
   'recipe.manage': ['super_admin', 'manager'],
   'production.run': ['super_admin', 'manager', 'supervisor'],

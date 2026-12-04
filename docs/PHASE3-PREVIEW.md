@@ -9,7 +9,7 @@
 | Live v1 | https://khalilkassimi.github.io/daira/ | unchanged (GitHub Pages stays the fallback) |
 
 - Secrets: generated locally into `backend/.env` (gitignored) and pushed as Fly secrets; never printed or committed.
-  The platform admin uses the generated `DAIRA_ADMIN_PASSWORD` (the demo `daira2026` is refused).
+  The platform admin uses the generated `DAIRA_ADMIN_PASSWORD` (the old public demo password is refused).
 - CORS: the API answers only the Daira Vercel addresses (`DAIRA_ORIGINS`).
 - Vercel previews are behind Vercel login (default Deployment Protection). A QR passport scanned by a
   customer will only open publicly once the site is promoted in Phase 4.

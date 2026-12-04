@@ -27,7 +27,7 @@ const clean = (s: string) => s.replace(/^🖨️\s*/, '');
 
 export default function Docs() {
   const { t } = useI18n();
-  const { can, isPlatform } = useSession();
+  const { canSee, isPlatform } = useSession();
   return (
     <>
       <PageHeader title={t('docs_guide_t')} sub={t('docs_guide_d')} />
@@ -42,7 +42,7 @@ export default function Docs() {
         <p className="mb-2 text-sm text-muted">{t('v2_docs_print_note')}</p>
         <ul>
           {PRINTABLES.map(([k, to, perm]) => {
-            const ok = !isPlatform && can(perm);
+            const ok = !isPlatform && canSee(perm);
             return (
               <li key={k} className="list-row">
                 <span className="flex items-center gap-3"><span className="text-green"><Icon name="print" size={18} /></span>{clean(t(k))}</span>

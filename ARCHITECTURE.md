@@ -47,7 +47,7 @@ to statutory governance and patronage dividends.
   signed `GET /passport/:lotCode` endpoint.
 - Auth is demo-grade: per-user PIN hashed with cyrb53 in `localStorage` (no server, no bcrypt).
   Credentials are issued by the platform owner at approval (username = tenant code, e.g. `T002`).
-  Default admin login: `admin` / `daira2026` — change it in Settings after first login.
+  The platform-admin PIN is random per browser (never in the code); v1 PINs are local demo locks only.
   Production uses bcrypt + JWT per the API spec.
 - File uploads (certificates) store metadata only in v1.
 

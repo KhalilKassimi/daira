@@ -13,6 +13,10 @@ interface SessionCtx {
   tenant: TenantRec | null;
   isPlatform: boolean;
   can: (perm: string) => boolean;
+  /** may this module be OPENED? = can(), except the read-only demo (viewer)
+      browses every cooperative module; its writes are refused by the server */
+  canSee: (perm: string) => boolean;
+  isViewer: boolean;
   login: (username: string, password: string) => Promise<Me>;
   logout: () => void;
   refresh: () => Promise<void>;
@@ -78,6 +82,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     isPlatform: me?.user.role === 'super_admin',
     // server permissions are the authority; the local table is the same matrix (offline fallback)
     can: (perm) => (me ? (me.permissions.includes(perm) || roleCan(me.user.role, perm)) : false),
+    canSee: (perm) => (me ? (me.user.role === 'viewer' ? roleCan('manager', perm) : (me.permissions.includes(perm) || roleCan(me.user.role, perm))) : false),
+    isViewer: me?.user.role === 'viewer',
     login,
     logout,
     refresh: async () => { await loadMe(); },

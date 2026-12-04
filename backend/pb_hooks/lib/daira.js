@@ -32,12 +32,13 @@ function getJSON(rec, field, fallback) {
 }
 
 /* ---------------- RBAC (identical matrix to v1) ---------------- */
-const ROLES = ['super_admin', 'manager', 'supervisor', 'member'];
+// viewer = read-only (the public demo accounts): reads only, no write of any kind
+const ROLES = ['super_admin', 'manager', 'supervisor', 'member', 'viewer'];
 const PERMISSIONS = {
   'tenant.provision': ['super_admin'],
   'tenant.configure': ['super_admin', 'manager'],
   'member.create': ['super_admin', 'manager'],
-  'member.read': ['super_admin', 'manager', 'supervisor', 'member'],
+  'member.read': ['super_admin', 'manager', 'supervisor', 'member', 'viewer'],
   'intake.create': ['super_admin', 'manager', 'supervisor'],
   'recipe.manage': ['super_admin', 'manager'],
   'production.run': ['super_admin', 'manager', 'supervisor'],
