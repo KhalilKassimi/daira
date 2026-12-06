@@ -51,6 +51,17 @@ export default function Platform() {
     if (status === 'disabled' && !(await ask(t('v2_disable_q', { x: tn.code })))) return;
     await run('s' + tn.id, async () => { await daira('console/tenants/' + tn.id + '/status', { method: 'POST', body: { status } }); await refresh(); });
   };
+  // irreversible: only offered for a disabled, non-demo cooperative; the code must be typed again
+  const remove = async (tn: TenantRow) => {
+    const typed = window.prompt(t('v2_delete_prompt', { x: tn.code }));
+    if (typed === null) return;
+    if (typed.trim() !== tn.code) { toast(t('v2_delete_prompt', { x: tn.code }), 'err'); return; }
+    await run('d' + tn.id, async () => {
+      await daira('console/tenants/' + tn.id + '/delete', { method: 'POST', body: { confirm: tn.code } });
+      toast(t('v2_delete_done', { x: tn.code }));
+      await refresh();
+    });
+  };
   const resetOwner = async (tn: TenantRow) => {
     if (!(await ask(t('v2_reset_owner_q', { x: tn.code })))) return;
     await run('p' + tn.id, async () => {
@@ -114,6 +125,9 @@ export default function Platform() {
                           <Button size="sm" kind={tn.status === 'active' ? 'danger' : 'ghost'} loading={busy === 's' + tn.id} onClick={() => setStatus(tn)}>
                             {t(tn.status === 'active' ? 'v2_tenant_disable' : 'v2_tenant_enable')}
                           </Button>
+                          {tn.status === 'disabled' && !tn.is_demo && (
+                            <Button size="sm" kind="danger" icon="trash" loading={busy === 'd' + tn.id} onClick={() => remove(tn)}>{t('v2_tenant_delete')}</Button>
+                          )}
                         </div>
                       </td>
                     </tr>

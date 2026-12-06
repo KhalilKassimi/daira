@@ -76,6 +76,43 @@ routerAdd('POST', '/api/daira/console/tenants/{id}/status', (e) => {
   });
 }, $apis.requireAuth('users'));
 
+// delete a cooperative and ALL its data (records, users, counters, its access
+// request). Irreversible: refused for the demo, refused unless the cooperative
+// was disabled first, and the caller must type the tenant code again.
+// Ledgers are append-only; this is the only sanctioned purge besides demo-reset.
+routerAdd('POST', '/api/daira/console/tenants/{id}/delete', (e) => {
+  const D = require(`${__hooks}/lib/daira.js`);
+  return D.respond(e, () => {
+    D.requireSuperAdmin(e);
+    const b = D.body(e);
+    return D.tx((app) => {
+      let t;
+      try { t = app.findRecordById('tenants', e.request.pathValue('id')); } catch (_) { D.fail(404, 'NOT_FOUND', 'unknown tenant'); }
+      const code = t.getString('code');
+      if (t.getBool('is_demo')) D.fail(409, 'DEMO', 'the demo tenant cannot be deleted (use demo-reset)');
+      if (t.getString('status') !== 'disabled') D.fail(409, 'TENANT', 'disable the cooperative before deleting it');
+      if (String(b.confirm || '') !== code) D.fail(400, 'VALIDATION', 'confirm: type the tenant code (' + code + ')');
+      const cols = D.TENANT_COLLECTIONS.concat(['users']);
+      const count = () => {
+        const c = {};
+        cols.forEach((n) => { c[n] = app.countRecords(n, $dbx.hashExp({ tenant: t.id })); });
+        c.counters = app.countRecords('counters', $dbx.hashExp({ scope: t.id }));
+        return c;
+      };
+      const before = count();
+      D.purgeTenantData(app, t.id);
+      let requests = 0;
+      app.findRecordsByFilter('access_requests', 'tenant_code = {:c}', '', 0, 0, { c: code }).forEach((r) => { app.delete(r); requests++; });
+      const after = count();
+      const left = Object.keys(after).reduce((s, k) => s + after[k], 0);
+      if (left) D.fail(500, 'PURGE', 'records left after purge: ' + JSON.stringify(after)); // rolls the transaction back
+      app.delete(t);
+      Object.keys(before).forEach((k) => { if (!before[k]) delete before[k]; });
+      return { deleted: code, records: before, access_requests: requests, left: 0 };
+    });
+  });
+}, $apis.requireAuth('users'));
+
 // owner-assisted password reset (no SMTP yet): new password returned ONCE
 routerAdd('POST', '/api/daira/console/users/{id}/reset-password', (e) => {
   const D = require(`${__hooks}/lib/daira.js`);
