@@ -1,7 +1,9 @@
 # Security audit fixes (audit of 2026-12-04)
 
-Branch `security-fixes` (from `main`). Preview only: nothing here is merged to `main`, and the Fly API
-(`daira-api`, which is production) has **not** been redeployed. The audit found no Critical issue.
+**Status 2026-12-06: live.** `security-fixes` was fast-forwarded into `main` (`68d45e0`), so Vercel production
+and GitHub Pages rebuilt from it. The Fly API was then deployed (release v4), after a fresh backup that was copied
+off the machine (`backend/backups/pre_security_fixes_2026-12-06.zip`, gitignored). The audit found no Critical
+issue.
 Order of work: H-02, H-01, M-01 + M-02, M-03, then the Lows.
 
 ## H-02: old admin password shipped in the bundle, and a code fallback to it
@@ -77,8 +79,7 @@ Checked on production (read-only) on 2026-12-04:
 - **M-04, the public passport payload** (member names and payouts). It stays as designed, unless Khalil decides
   otherwise.
 - Fly production secrets: untouched.
-- The Fly API itself: these backend changes are **not deployed**. They are tested on local copies only (see
-  below). Fly has a single app, which is production, so deploying is Khalil's call.
+- Superuser MFA: still off until SMTP is set up (see M-03).
 
 ## Verification
 
@@ -88,4 +89,29 @@ Checked on production (read-only) on 2026-12-04:
   `member.read` only.
 - Bundle: 0 occurrences of the old password.
 - Old password on production `/login/admin`: 400.
-- Headers on the preview, on the local API and on GitHub Pages: see the report in the session.
+
+### Live checks on 2026-12-06 (after release v4)
+
+Run against production with the demo cooperative only. Every write is expected to fail, and no data was written.
+15/15 passed:
+- API headers: `Strict-Transport-Security: max-age=63072000; includeSubDomains`,
+  `Content-Security-Policy: default-src 'none'; ...`, Referrer-Policy, Permissions-Policy, nosniff, `X-Frame-Options: DENY`.
+  The admin UI `/_/` has its own CSP, and its login page renders with no console error.
+- The old admin password is refused. The platform admin logs in with the generated password.
+- T001 and T001-sup are both `viewer` with `member.read` only. They see only T001, and their reads work.
+- Refused for the demo: member create / update / delete, sale, intake, own password change, adding a user,
+  editing the cooperative, export, console.
+- The demo password is unchanged afterwards.
+- CORS: an unrelated Origin gets no `Access-Control-Allow-Origin`. daira-coop.vercel.app is still allowed.
+- Anonymous lists of users, access_requests, members and sales are empty. A forged passport `?sig=` gives
+  `verified: false`, with no signature leaked.
+- Live site daira-coop.vercel.app: CSP / HSTS / X-Frame-Options / Referrer / Permissions headers present.
+  robots.txt and security.txt are served. The old password appears 0 times in the bundle. In the browser, the demo
+  shows the read-only banner, and a write shows « Action non autorisée pour votre rôle. »
+- GitHub Pages: the notice page loads `notice.js` under its CSP. v1 has the backup button.
+
+Not verified: the admin UI screens after login (that needs the superuser password typed into the form).
+Khalil checks them when he next logs in, for example to set up MFA.
+
+Rollback if needed: `flyctl releases -a daira-api`, then redeploy image v3. The migration 0004 down step
+restores the demo roles. Site: Vercel Instant Rollback to `dpl_4RbAcBy8GPNACo58fsjH3J9YQQUy`.
