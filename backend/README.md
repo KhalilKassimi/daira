@@ -59,7 +59,8 @@ Free Plan's $5/month credit together with Research Hub.
 
 ## Operations
 - **Health:** `GET /health` (also used by the Fly health check).
-- **Admin UI:** `https://daira-api.fly.dev/_/` (superuser from `PB_SUPERUSER_*` secrets).
+- **Admin UI:** `https://daira-api.fly.dev/_/`. Two superusers, password + emailed code (see `docs/SMTP-MFA.md`).
+  `PB_SUPERUSER_*` secrets only create the first superuser on an empty database (migration 1790000005).
 - **Backups:** PocketBase zips `pb_data` daily at 03:00 UTC (keeps 7) — *only while the machine is
   running*, since it auto-stops when idle. Fly also snapshots the volume daily (kept 5 days). To keep
   an off-machine copy, run `powershell -File backend/scripts/backup.ps1` (wakes the machine and

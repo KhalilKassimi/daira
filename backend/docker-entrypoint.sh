@@ -4,10 +4,10 @@ set -e
 PB=/pb/pocketbase
 ARGS="--dir=/pb/pb_data --hooksDir=/pb/pb_hooks --migrationsDir=/pb/pb_migrations"
 
-# PocketBase admin UI (/_/) superuser, idempotent
-if [ -n "$PB_SUPERUSER_EMAIL" ] && [ -n "$PB_SUPERUSER_PASSWORD" ]; then
-  $PB superuser upsert "$PB_SUPERUSER_EMAIL" "$PB_SUPERUSER_PASSWORD" $ARGS >/dev/null
-fi
+# PocketBase admin UI (/_/) superuser: created ONCE, on an empty database, by
+# migration 1790000005 (from PB_SUPERUSER_EMAIL / PB_SUPERUSER_PASSWORD).
+# No upsert here: it ran at every wake-up and reset the superuser's email,
+# password and MFA setup (docs/SMTP-MFA.md).
 
 # Committed migrations are applied on start; --automigrate=0 so the admin UI
 # never generates new migration files in production. Hooks are not watched.

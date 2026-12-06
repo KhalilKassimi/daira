@@ -51,15 +51,17 @@ route calls `requirePerm`, and a viewer only has `member.read`.
 
 ## M-03: PocketBase admin UI (/_/) is public; MFA
 
-Checked on production (read-only) on 2026-12-04:
-- **MFA is not enabled, and I did not enable it.** In PocketBase 0.40, superuser MFA needs a second
-  method, an emailed one-time code (OTP), and **SMTP is not configured** (`smtp.enabled: false`). Turning MFA
-  on now would lock out the only superuser. What Khalil must do himself, in `https://daira-api.fly.dev/_/`:
-  1. Settings → Mail settings: enter an SMTP sender (any free transactional mail account) and click
-     "Send test email" until it arrives.
-  2. Collections → `_superusers` → ⚙ Options: enable **OTP**, then enable **MFA**, and save.
-  3. Log out and log in again: password, then the emailed code.
-- There is 1 superuser, with a strong random password (from `backend/.env`).
+**Closed 2026-12-06** (branch `smtp-mfa`, details and runbook in [`docs/SMTP-MFA.md`](SMTP-MFA.md)):
+- Gmail SMTP is configured on production, and the test email arrived.
+- There are **2 superusers** with two different mailboxes. Both need **password + an emailed one-time code**
+  (OTP + MFA on `_superusers` only; cooperative accounts are unchanged).
+- The placeholder `admin@daira.local` is replaced by a real mailbox, and password reset by email works end to end.
+- The startup script no longer resets the superuser at every machine start (Fly release v5).
+
+Checked on production on 2026-12-04, before that work:
+- MFA was not enabled: it needs SMTP, and SMTP was not configured, so turning it on would have locked out the only
+  superuser.
+- There was 1 superuser, with a strong random password (from `backend/.env`).
 - Logs: kept 14 days, `logIP: true`. Failed logins are visible: 7 failed auth requests were on record. Login
   endpoints are rate-limited to 10 per minute per IP.
 - The admin UI is not linked from any page.
@@ -79,7 +81,7 @@ Checked on production (read-only) on 2026-12-04:
 - **M-04, the public passport payload** (member names and payouts). It stays as designed, unless Khalil decides
   otherwise.
 - Fly production secrets: untouched.
-- Superuser MFA: still off until SMTP is set up (see M-03).
+- Superuser MFA: done later, on 2026-12-06 (see M-03 and `docs/SMTP-MFA.md`).
 
 ## Verification
 
