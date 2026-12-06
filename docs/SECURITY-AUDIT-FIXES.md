@@ -66,7 +66,7 @@ Checked on production (read-only) on 2026-12-04:
 
 | Item | Change |
 |---|---|
-| L-03 | `web/public/robots.txt`: only the home page may be indexed. The app and the passports (`/p/...`, which name members) are disallowed. **`security.txt` is not in this commit**: the privacy guard on this machine blocked writing the email address. Khalil adds it with the command in the report. |
+| L-03 | `web/public/robots.txt`: only the home page may be indexed. The app and the passports (`/p/...`, which name members) are disallowed. `web/public/.well-known/security.txt`: security contact, expiry 2027-12-04 (renew before then), canonical URL. |
 | L-05 | `backend/Dockerfile`: `alpine:3.20` → `alpine:3.25` (current stable). Built and tested at the next Fly deploy (there is no Docker locally). |
 | L-02 | `Server: Fly/...` is added by the Fly proxy after the app answers. Neither Fly nor PocketBase can remove it. **Accepted.** |
 | L-01 | Covered by the CSP `<meta>` on the notice page (M-01). |
