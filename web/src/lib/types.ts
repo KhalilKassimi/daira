@@ -9,7 +9,11 @@ export interface TenantRec extends Base {
   status: 'active' | 'disabled'; plan: string; is_demo: boolean;
   branding: { primary?: string; logo_emoji?: string } | null; settings: { locale?: string } | null;
 }
-export interface UserRec extends Base { username: string; name: string; email: string; role: Role; tenant: string; phone: string; is_owner: boolean }
+export interface UserRec extends Base {
+  username: string; name: string; email: string; role: Role; tenant: string; phone: string; is_owner: boolean;
+  /** manager who logs in by email and has not chosen a password yet */
+  must_set_password?: boolean; verified?: boolean;
+}
 export interface MemberRec extends Base {
   tenant: string; code: string; name: string; firstname: string; name_ar: string; cin: string; phone: string;
   gender: '' | 'f' | 'm'; fonction: string; village: string; plot_ref: string; shares: number; shares_paid: number;

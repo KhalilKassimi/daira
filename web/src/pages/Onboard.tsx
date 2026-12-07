@@ -68,7 +68,7 @@ export default function Onboard() {
       setStep(4);
     } catch (e) {
       const err = toApiError(e);
-      setServerErr(err.status === 429 ? t('v2_err_rate') : errorText(err, t));
+      setServerErr(err.status === 429 ? t('v2_err_rate') : err.fields && 'email' in err.fields ? t('v2_email_used') : errorText(err, t));
     } finally { setBusy(false); }
   };
 
@@ -143,7 +143,7 @@ export default function Onboard() {
                   <Input label={t('ob_cin')} value={d.cin} onChange={set('cin')} error={errs.cin} required autoCapitalize="characters" placeholder="AB123456" />
                   <Input label={t('ob_admin_phone')} type="tel" inputMode="tel" value={d.adminPhone} onChange={set('adminPhone')} placeholder="06…" error={errs.adminPhone} required autoComplete="tel" />
                 </div>
-                <Input label={t('ob_email')} type="email" value={d.email} onChange={set('email')} error={errs.email} required autoComplete="email" />
+                <Input label={t('ob_email')} type="email" value={d.email} onChange={set('email')} error={errs.email} required autoComplete="email" hint={t('v2_ob_email_hint')} />
               </>
             )}
             {step === 3 && (

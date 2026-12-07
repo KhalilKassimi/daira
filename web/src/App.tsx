@@ -25,6 +25,7 @@ const Dividends = lazy(() => import('./pages/Dividends'));
 const Docs = lazy(() => import('./pages/Docs'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Platform = lazy(() => import('./pages/Platform'));
+const Welcome = lazy(() => import('./pages/Welcome'));
 
 /** v1 used hash routes (#/p/T001/LOT…, #/dash). Old links and printed QR codes keep working. */
 function LegacyHash() {
@@ -37,10 +38,12 @@ function LegacyHash() {
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { status } = useSession();
+  const { status, user } = useSession();
   const loc = useLocation();
   if (status === 'loading') return <div className="mx-auto max-w-md p-8"><Loading /></div>;
   if (status === 'anon') return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  // a manager's first login is not finished until the password is chosen
+  if (user?.must_set_password) return <Navigate to="/welcome" replace />;
   return <>{children}</>;
 }
 
@@ -87,6 +90,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/login/:tab" element={<Login />} />
           <Route path="/onboard" element={<Onboard />} />
+          <Route path="/welcome" element={<Welcome />} />
           <Route path="/p/:code/:lot" element={<PublicPassport />} />
           <Route path="/p/:lot" element={<PublicPassport />} />
           <Route element={<RequireAuth><Shell /></RequireAuth>}>

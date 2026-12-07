@@ -11,13 +11,17 @@ import type { AccessRequestRec, UserRec } from '../lib/types';
 import { Async, Button, Chip, Empty, Modal, PageHeader, Section, errorText, useConfirm, useToast } from '../ui/kit';
 
 interface TenantRow { id: string; code: string; name: string; name_ar: string; status: 'active' | 'disabled'; is_demo: boolean; created: string; members: number }
-interface Cred { username: string; password: string; tenantName: string; phone: string }
+interface Cred { username: string; email?: string; password: string; tenantName: string; phone: string }
 
 /** v1 credWaLink message; the login link points at this deployment */
 function credWa(t: (k: string) => string, c: Cred) {
   const digits = String(c.phone || '').replace(/\D/g, '');
   const wa = digits.startsWith('0') ? '212' + digits.slice(1) : digits;
-  const msg = '🌿 Daira — ' + t('cred_t') + '\n🏢 ' + c.tenantName + '\n👤 ' + t('login_user') + ': ' + c.username + '\n🔑 ' + t('login_pin') + ': ' + c.password + '\n🔗 ' + window.location.origin + '/login';
+  // a manager with an email logs in with it: the PIN is a temporary code for the first login only
+  const msg = c.email
+    ? '🌿 Daira — ' + t('cred_t') + '\n🏢 ' + c.tenantName + '\n📧 ' + t('v2_cred_email') + ': ' + c.email + '\n🔑 ' + t('v2_cred_temp') + ': ' + c.password +
+      '\nℹ️ ' + t('v2_cred_temp_note') + '\n🔗 ' + window.location.origin + '/login'
+    : '🌿 Daira — ' + t('cred_t') + '\n🏢 ' + c.tenantName + '\n👤 ' + t('login_user') + ': ' + c.username + '\n🔑 ' + t('login_pin') + ': ' + c.password + '\n🔗 ' + window.location.origin + '/login';
   return 'https://wa.me/' + wa + '?text=' + encodeURIComponent(msg);
 }
 
@@ -38,7 +42,7 @@ export default function Platform() {
   };
 
   const approve = (r: AccessRequestRec) => run('a' + r.id, async () => {
-    const { data } = await daira<{ tenant: { name: string }; credentials: { username: string; password: string } }>('console/requests/' + r.id + '/approve', { method: 'POST', body: {} });
+    const { data } = await daira<{ tenant: { name: string }; credentials: { username: string; email?: string; password: string } }>('console/requests/' + r.id + '/approve', { method: 'POST', body: {} });
     setCred({ ...data.credentials, tenantName: data.tenant?.name || r.name, phone: r.adminPhone || r.phone });
     await refresh();
   });
@@ -66,7 +70,7 @@ export default function Platform() {
     if (!(await ask(t('v2_reset_owner_q', { x: tn.code })))) return;
     await run('p' + tn.id, async () => {
       const owner = await pb.collection('users').getFirstListItem<UserRec>(pb.filter('tenant = {:t} && is_owner = true', { t: tn.id }));
-      const { data } = await daira<{ username: string; password: string }>('console/users/' + owner.id + '/reset-password', { method: 'POST', body: {} });
+      const { data } = await daira<{ username: string; email?: string; password: string }>('console/users/' + owner.id + '/reset-password', { method: 'POST', body: {} });
       setCred({ ...data, tenantName: tn.name, phone: owner.phone });
     });
   };
@@ -164,7 +168,10 @@ function CredModal({ cred, onClose }: { cred: Cred | null; onClose: () => void }
   const toast = useToast();
   const copy = async () => {
     if (!cred) return;
-    toast((await copyText(`${t('login_user')}: ${cred.username}\n${t('login_pin')}: ${cred.password}`)) ? t('cred_copied') : t('err'), 'ok');
+    const text = cred.email
+      ? `${t('v2_cred_email')}: ${cred.email}\n${t('v2_cred_temp')}: ${cred.password}`
+      : `${t('login_user')}: ${cred.username}\n${t('login_pin')}: ${cred.password}`;
+    toast((await copyText(text)) ? t('cred_copied') : t('err'), 'ok');
   };
   return (
     <Modal open={!!cred} onClose={onClose} title={t('cred_t')}
@@ -178,9 +185,12 @@ function CredModal({ cred, onClose }: { cred: Cred | null; onClose: () => void }
           <p className="rounded-2xl bg-saffron-soft px-4 py-3 text-[15px] text-saffron-text" role="alert">{t('v2_cred_once')}</p>
           <p className="font-semibold">{cred.tenantName}</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-            <dt className="text-muted">{t('login_user')}</dt><dd className="ltr font-mono text-lg font-semibold">{cred.username}</dd>
-            <dt className="text-muted">{t('login_pin')}</dt><dd className="ltr font-mono text-lg font-semibold">{cred.password}</dd>
+            {cred.email
+              ? <><dt className="text-muted">{t('v2_cred_email')}</dt><dd className="ltr break-all font-mono text-lg font-semibold">{cred.email}</dd></>
+              : <><dt className="text-muted">{t('login_user')}</dt><dd className="ltr font-mono text-lg font-semibold">{cred.username}</dd></>}
+            <dt className="text-muted">{cred.email ? t('v2_cred_temp') : t('login_pin')}</dt><dd className="ltr font-mono text-lg font-semibold">{cred.password}</dd>
           </dl>
+          {cred.email && <p className="text-sm text-muted">{t('v2_cred_temp_note')} <span className="ltr">({t('v2_code')}: {cred.username})</span></p>}
         </div>
       )}
     </Modal>

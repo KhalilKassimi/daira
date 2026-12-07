@@ -32,6 +32,12 @@ routerAdd('POST', '/api/daira/console/requests/{id}/approve', (e) => {
       try { r = app.findRecordById('access_requests', e.request.pathValue('id')); } catch (_) { D.fail(404, 'NOT_FOUND', 'unknown request'); }
       if (r.getString('status') !== 'pending') D.fail(409, 'REQUEST', 'request already ' + r.getString('status'));
       const input = JSON.parse(JSON.stringify(r));
+      // the request's email becomes the manager's login (must not belong to another account)
+      const email = String(r.getString('email') || '').trim().toLowerCase();
+      if (email) {
+        if (app.countRecords('users', $dbx.exp('lower(email) = {:e}', { e: email }))) D.fail(409, 'EMAIL', 'this email is already used by another account');
+        input.managerEmail = email;
+      }
       if (b.pin) {
         if (!/^[0-9A-Za-z]{6,64}$/.test(String(b.pin))) D.fail(400, 'VALIDATION', 'pin: 6+ letters/digits');
         input.password = String(b.pin);
@@ -41,7 +47,7 @@ routerAdd('POST', '/api/daira/console/requests/{id}/approve', (e) => {
       app.save(r);
       return {
         __status: 201,
-        body: { data: { tenant: res.tenant, credentials: { username: res.owner.getString('username'), password: res.password } } },
+        body: { data: { tenant: res.tenant, credentials: { username: res.owner.getString('username'), email: res.owner.email(), password: res.password } } },
       };
     });
   });
@@ -113,7 +119,7 @@ routerAdd('POST', '/api/daira/console/tenants/{id}/delete', (e) => {
   });
 }, $apis.requireAuth('users'));
 
-// owner-assisted password reset (no SMTP yet): new password returned ONCE
+// owner-assisted password reset: new temporary password returned ONCE (sent on WhatsApp)
 routerAdd('POST', '/api/daira/console/users/{id}/reset-password', (e) => {
   const D = require(`${__hooks}/lib/daira.js`);
   return D.respond(e, () => {
@@ -123,8 +129,11 @@ routerAdd('POST', '/api/daira/console/users/{id}/reset-password', (e) => {
       const u = app.findRecordById('users', e.request.pathValue('id'));
       const pw = b.pin ? String(b.pin) : D.genPassword();
       if (pw.length < 6) D.fail(400, 'VALIDATION', 'pin: 6+ characters');
-      u.setPassword(pw); app.save(u);
-      return { username: u.getString('username'), password: pw };
+      u.setPassword(pw);
+      // a manager who logs in by email redoes the first login: temporary code + emailed code + own password
+      if (u.getString('role') === 'manager' && u.email()) u.set('must_set_password', true);
+      app.save(u);
+      return { username: u.getString('username'), email: u.email(), password: pw };
     });
   });
 }, $apis.requireAuth('users'));
