@@ -20,6 +20,12 @@ export class ApiError extends Error {
 }
 
 /** normalise any thrown thing into an ApiError (offline → code NETWORK) */
+/** the password was right but this account (platform admin) also needs an emailed code */
+export class MfaRequired extends Error {
+  mfaId: string;
+  constructor(mfaId: string) { super('MFA_REQUIRED'); this.mfaId = mfaId; }
+}
+
 export function toApiError(e: unknown): ApiError {
   if (e instanceof ApiError) return e;
   if (e instanceof ClientResponseError) {

@@ -88,7 +88,7 @@ const fr: D = {
   v2_pw_again: 'Confirmer le mot de passe', v2_pw_mismatch: 'Les deux mots de passe ne sont pas identiques.',
   v2_coop_profile: 'Fiche de la coopérative', v2_odco_no: 'N° ODCO', v2_share_value: 'Valeur d’une part (MAD)',
   v2_username_rule: 'Lettres, chiffres, point, tiret ; 2 à 40 caractères.',
-  v2_reject_q: 'Refuser la demande de « {x} » ?', v2_disable_q: 'Désactiver {x} ? Ses comptes ne pourront plus se connecter.', v2_tenant_delete: 'Supprimer', v2_delete_prompt: 'Suppression DÉFINITIVE de {x} et de toutes ses données (membres, ventes, registres, comptes). Exportez-la d\x27abord si besoin. Tapez le code {x} pour confirmer :', v2_delete_done: '{x} supprimée.',
+  v2_reject_q: 'Refuser la demande de « {x} » ?', v2_disable_q: 'Désactiver {x} ? Ses comptes ne pourront plus se connecter.', v2_tenant_delete: 'Supprimer', v2_delete_prompt: 'Suppression DÉFINITIVE de {x} et de toutes ses données (membres, ventes, registres, comptes). Exportez-la d\x27abord si besoin. Tapez le code {x} pour confirmer :', v2_delete_done: '{x} supprimée.', v2_otp_t: 'Code de vérification', v2_otp_sent: 'Un code à 8 chiffres a été envoyé à l\x27adresse e-mail de l\x27administrateur. Il est valable 5 minutes.', v2_otp_code: 'Code reçu par e-mail', v2_otp_go: 'Vérifier', v2_otp_resend: 'Renvoyer un code', v2_otp_resent: 'Nouveau code envoyé.', v2_otp_bad: 'Code incorrect ou expiré.', v2_otp_mail: 'Le code n\x27a pas pu être envoyé. Réessayez.', v2_otp_restart: 'Recommencer',
   v2_reset_owner_q: 'Créer un nouveau mot de passe pour le gérant de {x} ? L’ancien ne marchera plus.',
   v2_tenant_active: 'Active', v2_tenant_disabled: 'Désactivée',
 };
@@ -169,7 +169,7 @@ const ar: D = {
   v2_pw_again: 'تأكيد كلمة المرور', v2_pw_mismatch: 'كلمتا المرور غير متطابقتين.',
   v2_coop_profile: 'بطاقة التعاونية', v2_odco_no: 'رقم ODCO', v2_share_value: 'قيمة الحصة (درهم)',
   v2_username_rule: 'حروف لاتينية وأرقام ونقطة وشرطة؛ من 2 إلى 40 حرفاً.',
-  v2_reject_q: 'رفض طلب «{x}»؟', v2_disable_q: 'تعطيل {x}؟ لن تتمكن حساباتها من الدخول.', v2_tenant_delete: 'حذف', v2_delete_prompt: 'حذف نهائي لـ {x} وكل بياناتها (الأعضاء، المبيعات، السجلات، الحسابات). صدّرها أولاً إذا لزم. اكتب الرمز {x} للتأكيد:', v2_delete_done: 'تم حذف {x}.',
+  v2_reject_q: 'رفض طلب «{x}»؟', v2_disable_q: 'تعطيل {x}؟ لن تتمكن حساباتها من الدخول.', v2_tenant_delete: 'حذف', v2_delete_prompt: 'حذف نهائي لـ {x} وكل بياناتها (الأعضاء، المبيعات، السجلات، الحسابات). صدّرها أولاً إذا لزم. اكتب الرمز {x} للتأكيد:', v2_delete_done: 'تم حذف {x}.', v2_otp_t: 'رمز التحقق', v2_otp_sent: 'أُرسل رمز من 8 أرقام إلى البريد الإلكتروني للمسؤول. صالح لمدة 5 دقائق.', v2_otp_code: 'الرمز المستلم بالبريد', v2_otp_go: 'تحقق', v2_otp_resend: 'إعادة إرسال رمز', v2_otp_resent: 'تم إرسال رمز جديد.', v2_otp_bad: 'رمز غير صحيح أو منتهي الصلاحية.', v2_otp_mail: 'تعذر إرسال الرمز. حاول مرة أخرى.', v2_otp_restart: 'البدء من جديد',
   v2_reset_owner_q: 'إنشاء كلمة مرور جديدة لمسيّر {x}؟ القديمة لن تعمل بعد ذلك.',
   v2_tenant_active: 'نشيطة', v2_tenant_disabled: 'معطلة',
 };
@@ -250,7 +250,7 @@ const darija: D = {
   v2_pw_again: 'عاود كلمة السر', v2_pw_mismatch: 'جوج كلمات السر ماشي بحال بحال.',
   v2_coop_profile: 'بطاقة التعاونية', v2_odco_no: 'رقم ODCO', v2_share_value: 'ثمن الحصة (درهم)',
   v2_username_rule: 'حروف لاتينية، أرقام، نقطة، شرطة؛ من 2 حتى 40 حرف.',
-  v2_reject_q: 'نرفضو الطلب ديال «{x}»؟', v2_disable_q: 'نوقفو {x}؟ الحسابات ديالها ما يبقاوش يدخلو.', v2_tenant_delete: 'مسح', v2_delete_prompt: 'مسح نهائي ديال {x} وكاع المعطيات ديالها (الأعضاء، المبيعات، السجلات، الحسابات). صدّرها قبل إلا بغيتي. كتب الكود {x} باش تأكد:', v2_delete_done: 'تمسحات {x}.',
+  v2_reject_q: 'نرفضو الطلب ديال «{x}»؟', v2_disable_q: 'نوقفو {x}؟ الحسابات ديالها ما يبقاوش يدخلو.', v2_tenant_delete: 'مسح', v2_delete_prompt: 'مسح نهائي ديال {x} وكاع المعطيات ديالها (الأعضاء، المبيعات، السجلات، الحسابات). صدّرها قبل إلا بغيتي. كتب الكود {x} باش تأكد:', v2_delete_done: 'تمسحات {x}.', v2_otp_t: 'كود التحقق', v2_otp_sent: 'تصيفط كود ديال 8 أرقام للإيميل ديال المسؤول. صالح 5 دقايق.', v2_otp_code: 'الكود اللي جاك فالإيميل', v2_otp_go: 'تحقق', v2_otp_resend: 'عاود صيفط كود', v2_otp_resent: 'تصيفط كود جديد.', v2_otp_bad: 'الكود غالط ولا سالا الوقت ديالو.', v2_otp_mail: 'ما قدرناش نصيفطو الكود. عاود جرب.', v2_otp_restart: 'بدا من الأول',
   v2_reset_owner_q: 'نصاوبو كلمة سر جديدة للمسير ديال {x}؟ القديمة ما تبقاش خدامة.',
   v2_tenant_active: 'خدامة', v2_tenant_disabled: 'موقفة',
 };

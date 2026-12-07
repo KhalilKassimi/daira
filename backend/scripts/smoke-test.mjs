@@ -21,8 +21,31 @@ async function req(method, path, { token, body, raw } = {}) {
 }
 const login = async (identity, password) => {
   const r = await req('POST', '/api/collections/users/auth-with-password', { body: { identity, password } });
+  if (r.status === 401 && r.json?.mfaId) return adminSecondStep(r.json.mfaId);
   return r.json && r.json.token;
 };
+// The platform admin also needs an emailed code (docs/PLATFORM-ADMIN-OTP.md).
+// Local runs: DAIRA_OTP_CAPTURE_DIR = folder where a local-only mail hook writes
+// otp_<otpId>.json; otherwise the code is asked for on the terminal.
+async function adminSecondStep(mfaId) {
+  const o = await req('POST', '/api/daira/admin-otp', { body: { mfaId } });
+  const otpId = o.json?.data?.otpId;
+  if (!otpId) return null;
+  let code = '';
+  const dir = process.env.DAIRA_OTP_CAPTURE_DIR;
+  if (dir) {
+    const { readFileSync, existsSync } = await import('node:fs');
+    const f = dir.replace(/[\\/]$/, '') + '/otp_' + otpId + '.json';
+    for (let i = 0; i < 40 && !existsSync(f); i++) await new Promise((r) => setTimeout(r, 250));
+    code = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')).code : '';
+  } else {
+    const rl = (await import('node:readline/promises')).createInterface({ input: process.stdin, output: process.stdout });
+    code = (await rl.question('emailed admin code: ')).trim();
+    rl.close();
+  }
+  const r = await req('POST', '/api/collections/users/auth-with-otp', { body: { otpId, password: code, mfaId } });
+  return r.json && r.json.token;
+}
 const list = async (token, col, filter = '') =>
   (await req('GET', `/api/collections/${col}/records?perPage=500${filter ? '&filter=' + encodeURIComponent(filter) : ''}`, { token })).json;
 const near = (a, b) => Math.abs(a - b) < 1e-6;

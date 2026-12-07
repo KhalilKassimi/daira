@@ -98,7 +98,9 @@ email, then delete the old one in Google. Update `SMTP_PASSWORD` in `backend/.en
 **Switch MFA off** (only to recover): Collections → `_superusers` → Options → MFA off, save. Switch OTP off too if
 SMTP is broken. Switch both back on as soon as SMTP works again.
 
-**Never** enable OTP or MFA on the `users` collection: cooperative members do not all have an email address.
+**Never** enable OTP or MFA on the `users` collection for everyone: cooperative members do not all have an email
+address. It is on **only for the platform admin** (MFA rule `role = "super_admin"`, see
+[`PLATFORM-ADMIN-OTP.md`](PLATFORM-ADMIN-OTP.md)); keep that rule if you ever edit it.
 
 **Local testing:** run the local server with `--automigrate=0`, as production does. Without it, saving a collection
 in the local admin UI writes a new file into `backend/pb_migrations/`. During this work one such file (it enabled
