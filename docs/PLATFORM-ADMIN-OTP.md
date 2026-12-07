@@ -111,6 +111,8 @@ email, use a local-only hook on `onMailerRecordOTPSend` in a **copy** of `pb_hoo
    sends nothing; `admin-otp` refuses a made-up `mfaId`.
 5. Khalil logged in as `admin` on the branch preview (production API) with the emailed code: it worked.
 6. Merged to `main` with Khalil's OK, so the live site has the code screen.
+7. After the merge, the live site serves the code screen; the production checks of step 4 passed again.
+8. Backup after: `post_admin_otp_2026-12-07.zip` (427 758 bytes, on the Fly volume and in `backend/backups/`).
 
 **Order matters:** the live site (built from `main`) has no code screen. Once the backend has MFA, that old page
 answers "Identifiants incorrects" to the admin, so the backend deploy and the merge to `main` must happen together
