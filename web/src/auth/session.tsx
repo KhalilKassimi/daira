@@ -2,11 +2,13 @@
    (user, tenant, permissions). The last /me answer is cached so the
    field POS keeps working when the phone is offline. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { pb, daira, toApiError } from '../lib/pb';
+import { ClientResponseError } from 'pocketbase';
+import { MfaRequired, pb, daira, toApiError } from '../lib/pb';
 import { roleCan } from '../lib/domain';
 import type { TenantRec, UserRec } from '../lib/types';
 
 interface Me { user: UserRec; tenant: TenantRec | null; permissions: string[] }
+
 interface SessionCtx {
   status: 'loading' | 'anon' | 'ready';
   user: UserRec | null;
@@ -18,6 +20,8 @@ interface SessionCtx {
   canSee: (perm: string) => boolean;
   isViewer: boolean;
   login: (username: string, password: string) => Promise<Me>;
+  /** second step of the platform-admin login: the emailed code */
+  loginWithCode: (otpId: string, code: string, mfaId: string) => Promise<Me>;
   logout: () => void;
   refresh: () => Promise<void>;
 }
@@ -71,6 +75,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (username: string, password: string) => {
     try {
       await pb.collection('users').authWithPassword(username.trim(), password);
+    } catch (e) {
+      const mfaId = e instanceof ClientResponseError && e.status === 401 ? (e.response as { mfaId?: string })?.mfaId : undefined;
+      if (mfaId) throw new MfaRequired(mfaId);
+      throw toApiError(e);
+    }
+    return loadMe();
+  }, [loadMe]);
+
+  const loginWithCode = useCallback(async (otpId: string, code: string, mfaId: string) => {
+    try {
+      await pb.collection('users').authWithOTP(otpId, code.replace(/\s/g, ''), { mfaId });
     } catch (e) { throw toApiError(e); }
     return loadMe();
   }, [loadMe]);
@@ -85,9 +100,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     canSee: (perm) => (me ? (me.user.role === 'viewer' ? roleCan('manager', perm) : (me.permissions.includes(perm) || roleCan(me.user.role, perm))) : false),
     isViewer: me?.user.role === 'viewer',
     login,
+    loginWithCode,
     logout,
     refresh: async () => { await loadMe(); },
-  }), [status, me, login, logout, loadMe]);
+  }), [status, me, login, loginWithCode, logout, loadMe]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
