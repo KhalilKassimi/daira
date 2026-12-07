@@ -66,6 +66,14 @@ Checked on production on 2026-12-04, before that work:
   endpoints are rate-limited to 10 per minute per IP.
 - The admin UI is not linked from any page.
 
+### New finding (2026-12-07): the Daira platform admin has no second factor
+
+Found during the real-tenant test ([`docs/TEST-TENANT.md`](TEST-TENANT.md)). M-03 protected the PocketBase
+superusers (`/_/`). The Daira console account (`admin`, role `super_admin` in `users`) still logs in with a
+password only, and it can approve cooperatives, reset any PIN, export, import and delete a cooperative. **Open,
+to fix before real clients**: email OTP for `super_admin` users only (members stay password-only), or an IP
+allowlist.
+
 ## Lows
 
 | Item | Change |
