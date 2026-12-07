@@ -563,7 +563,9 @@ function nextTenantCode(app) {
   let c;
   try { c = app.findFirstRecordByFilter('counters', 'scope = "*" && entity = "tenant"'); }
   catch (_) { c = new Record(app.findCollectionByNameOrId('counters')); c.set('scope', '*'); c.set('entity', 'tenant'); c.set('value', 0); }
-  const v = Math.max(c.getInt('value'), max) + 1;
+  let v = Math.max(c.getInt('value'), max) + 1;
+  // the code becomes the owner's username: skip a code some account already uses (audit F-01)
+  while (app.countRecords('users', $dbx.exp('lower(username) = {:u}', { u: ('T' + pad(v, 3)).toLowerCase() }))) v++;
   c.set('value', v); app.save(c);
   return 'T' + pad(v, 3);
 }
@@ -608,8 +610,12 @@ function provisionTenant(app, input) {
     is_demo: !!input.is_demo,
   });
   const password = input.password || genPassword();
+  const username = input.username || code;
+  if (app.countRecords('users', $dbx.exp('lower(username) = {:u}', { u: String(username).toLowerCase() }))) {
+    fail(409, 'USERNAME', 'username "' + username + '" is already used by another account');
+  }
   const owner = createUser(app, {
-    username: input.username || code, name: input.adminName, phone: input.adminPhone,
+    username, name: input.adminName, phone: input.adminPhone,
     role: 'manager', tenant: t.id, is_owner: true, password, email: input.managerEmail || '',
   });
   return { tenant: t, owner, password };
