@@ -70,9 +70,9 @@ Checked on production on 2026-12-04, before that work:
 
 Found during the real-tenant test ([`docs/TEST-TENANT.md`](TEST-TENANT.md)). M-03 protected the PocketBase
 superusers (`/_/`). The Daira console account (`admin`, role `super_admin` in `users`) still logs in with a
-password only, and it can approve cooperatives, reset any PIN, export, import and delete a cooperative. **Open,
-to fix before real clients**: email OTP for `super_admin` users only (members stay password-only), or an IP
-allowlist.
+password only, and it can approve cooperatives, reset any PIN, export, import and delete a cooperative.
+**Closed (2026-12-07, Fly v7):** password + 8-digit emailed code for `super_admin` accounts only; managers,
+members and the demo logins are unchanged. See [`PLATFORM-ADMIN-OTP.md`](PLATFORM-ADMIN-OTP.md).
 
 ## Lows
 

@@ -100,15 +100,17 @@ account cannot finish a login (it would get a password step and then no code).
 email, use a local-only hook on `onMailerRecordOTPSend` in a **copy** of `pb_hooks` (never in the repo) and point
 `DAIRA_OTP_CAPTURE_DIR` at its folder for the smoke test.
 
-## Production
+## Production (2026-12-07)
 
-Not done yet: waiting for Khalil's go-ahead after the preview. Steps, in order:
-1. Backup in `/_/` (`pre_admin_otp_<date>.zip`), pulled with `backend/scripts/backup.ps1`.
-2. Fly secret `DAIRA_ADMIN_EMAIL` (read from `backend/.env`, never printed), or set the email on the `admin`
-   record in `/_/`.
-3. `flyctl deploy -a daira-api --remote-only` from `backend/`; check the log has **no** "MFA NOT enabled" line.
-4. Khalil, private window: admin login with the emailed code. Then a manager-type login and the demo still work.
-5. Backup after (`post_admin_otp_<date>.zip`). Merge to `main` (Vercel) only with Khalil's OK.
+1. Backup before: `pre_admin_otp_2026-12-07.zip` (415 994 bytes, on the Fly volume and in `backend/backups/`,
+   gitignored).
+2. Fly secret `DAIRA_ADMIN_EMAIL` set from `backend/.env` without being displayed (staged, applied by the deploy).
+3. Deployed as Fly release **v7**. The log has no "MFA NOT enabled" line: the second factor is on.
+4. Checked on production: the admin password alone gets `401` + `mfaId` and no session (no email sent by that
+   check); `T001` (viewer) and `T001-sup` log in with the password only; the public `request-otp` answers `200` and
+   sends nothing; `admin-otp` refuses a made-up `mfaId`.
+5. Khalil logged in as `admin` on the branch preview (production API) with the emailed code: it worked.
+6. Merged to `main` with Khalil's OK, so the live site has the code screen.
 
 **Order matters:** the live site (built from `main`) has no code screen. Once the backend has MFA, that old page
 answers "Identifiants incorrects" to the admin, so the backend deploy and the merge to `main` must happen together
