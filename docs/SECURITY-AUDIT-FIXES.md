@@ -86,8 +86,9 @@ members and the demo logins are unchanged. See [`PLATFORM-ADMIN-OTP.md`](PLATFOR
 
 ## Deliberately NOT changed
 
-- **M-04, the public passport payload** (member names and payouts). It stays as designed, unless Khalil decides
-  otherwise.
+- **M-04, the public passport payload** (member names and payouts). **Closed, accepted as designed (Khalil's
+  decision, 2026-12-07):** member names and each member's individual payout (`member_shares`) stay public on the
+  passport and its API. Behaviour unchanged. Still not exposed: CIN, phone, ledger.
 - Fly production secrets: untouched.
 - Superuser MFA: done later, on 2026-12-06 (see M-03 and `docs/SMTP-MFA.md`).
 
