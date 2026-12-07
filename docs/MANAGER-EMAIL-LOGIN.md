@@ -147,3 +147,25 @@ Results on the branch:
     - the JS SDK sends `mfaId` in the query string, so the "email verified" step now reads it from the body or
       the query;
     - an email typed in capitals did not log in, so the login page now lower-cases it.
+
+## Production (2026-12-07, Fly v8)
+
+1. Backup before: `pre_manager_email_login_2026-12-07.zip` (436 901 bytes, on the Fly volume and in
+   `backend/backups/`; archive checked).
+2. Backend deployed: Fly release **v8**. The migration ran at start-up.
+3. Production checks, 10/10. None of them sent an email or created anything:
+   - demo `T001` and `T001-sup` log in with code + PIN, no code asked;
+   - `admin` still gets the emailed-code step;
+   - an access request without email is refused;
+   - "forgot password" for an unknown email gives the normal answer and sends nothing;
+   - PocketBase reset links send nothing;
+   - the old `admin-otp` route still answers.
+4. Khalil ran the full test-manager flow on the branch preview (which uses the production API), and it worked:
+   request with email → approval → WhatsApp temporary code → first login → emailed code → password set →
+   email + password login.
+5. Backup after: `post_manager_email_login_2026-12-07.zip` (447 724 bytes, on the Fly volume and in
+   `backend/backups/`; archive checked).
+
+**Until `manager-email-login` is merged to `main`**, the live site still has the old login page. A newly approved
+manager must finish the first login on the branch preview. Sign-ups keep working: the live form already required
+an email.
