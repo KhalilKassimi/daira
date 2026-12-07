@@ -22,6 +22,8 @@ interface SessionCtx {
   login: (username: string, password: string) => Promise<Me>;
   /** second step of the platform-admin login: the emailed code */
   loginWithCode: (otpId: string, code: string, mfaId: string) => Promise<Me>;
+  /** take a session the server issued directly (first password, password change) */
+  adopt: (token: string, record: UserRec) => Promise<Me>;
   logout: () => void;
   refresh: () => Promise<void>;
 }
@@ -90,6 +92,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return loadMe();
   }, [loadMe]);
 
+  const adopt = useCallback(async (token: string, record: UserRec) => {
+    pb.authStore.save(token, record as never);
+    return loadMe();
+  }, [loadMe]);
+
   const value = useMemo<SessionCtx>(() => ({
     status,
     user: me?.user ?? null,
@@ -101,9 +108,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     isViewer: me?.user.role === 'viewer',
     login,
     loginWithCode,
+    adopt,
     logout,
     refresh: async () => { await loadMe(); },
-  }), [status, me, login, loginWithCode, logout, loadMe]);
+  }), [status, me, login, loginWithCode, adopt, logout, loadMe]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

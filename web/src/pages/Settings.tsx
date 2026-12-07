@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useSession } from '../auth/session';
 import { LANGS, useI18n, type Lang } from '../i18n';
-import { pb, toApiError } from '../lib/pb';
+import { daira, pb, toApiError } from '../lib/pb';
 import { useCrud, useList } from '../lib/data';
 import { BRAND_COLORS, BRAND_EMOJIS, SECTORS, isCIN, isEmail, isICE, isPhoneMA } from '../lib/domain';
 import { downloadExport } from '../lib/download';
@@ -53,7 +53,7 @@ export default function Settings() {
 
 function Password() {
   const { t } = useI18n();
-  const { user, login } = useSession();
+  const { user, adopt } = useSession();
   const toast = useToast();
   const [f, setF] = useState({ old: '', pw: '', pw2: '' });
   const [err, setErr] = useState('');
@@ -65,12 +65,13 @@ function Password() {
     if (f.pw !== f.pw2) { setErr(t('v2_pw_mismatch')); return; }
     setBusy(true); setErr('');
     try {
-      await pb.collection('users').update(user.id, { oldPassword: f.old, password: f.pw, passwordConfirm: f.pw2 });
-      await login(user.username, f.pw); // a password change revokes the old token
+      // the server checks the current password, ends the other sessions and returns a fresh one
+      const { data } = await daira<{ token: string; record: UserRec }>('account/password', { method: 'POST', body: { oldPassword: f.old, password: f.pw, passwordConfirm: f.pw2 } });
+      await adopt(data.token, data.record);
       setF({ old: '', pw: '', pw2: '' }); toast(t('pin_changed'));
     } catch (er) {
       const a = toApiError(er);
-      setErr(a.fields?.oldPassword !== undefined ? t('login_err') : errorText(a, t));
+      setErr(a.code === 'OLD_PASSWORD' ? t('login_err') : a.status === 429 ? t('v2_err_rate') : errorText(a, t));
     } finally { setBusy(false); }
   };
   return (

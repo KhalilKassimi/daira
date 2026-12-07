@@ -4,6 +4,9 @@ The Daira console account (`admin`, role `super_admin` in the `users` collection
 an 8-digit code sent by email**. This closes the finding "the Daira platform admin has no second factor"
 ([`SECURITY-AUDIT-FIXES.md`](SECURITY-AUDIT-FIXES.md)).
 
+> Update: managers who have an email now also get an emailed code at their first login, see
+> [`MANAGER-EMAIL-LOGIN.md`](MANAGER-EMAIL-LOGIN.md). The admin login below is unchanged.
+
 **Only the platform admin is affected.** Cooperative managers and supervisors (PIN login), members and the public
 demo logins (`T001`, `T001-sup`) log in exactly as before, with no code.
 
@@ -36,7 +39,7 @@ out. Codes are never written to the logs.
 | File | Change |
 |---|---|
 | `backend/pb_migrations/1790000006_platform_admin_mfa.js` | Copies the `DAIRA_ADMIN_EMAIL` env value onto `admin` when it has no email. Turns on OTP (300 s, 8 digits) and MFA on `users` with the rule `role = "super_admin"`, so MFA applies to super_admin accounts only. **Lockout guard:** if any super_admin has no email, it leaves both off and logs `platform-admin MFA NOT enabled`. Adds the rate limit for `/api/daira/admin-otp`. |
-| `backend/pb_hooks/daira_admin_otp.pb.js` | The `admin-otp` route (above). The public `users` `request-otp` endpoint never sends anything (it answers like PocketBase, so it reveals nothing). An OTP login is refused for every account that is not super_admin. The 5-wrong-codes limit. |
+| `backend/pb_hooks/daira_admin_otp.pb.js` (since the manager email login: `daira_account.pb.js`, route `login-code` with `admin-otp` kept as an alias) | The `admin-otp` route (above). The public `users` `request-otp` endpoint never sends anything (it answers like PocketBase, so it reveals nothing). An OTP login is refused for every account that is not super_admin. The 5-wrong-codes limit. |
 | `web/src/pages/Login.tsx`, `web/src/auth/session.tsx`, `web/src/lib/pb.ts`, `web/src/i18n/v2.ts` | The code step on the login page, in French, Arabic and Darija. |
 | `backend/scripts/smoke-test.mjs` | The admin login of the smoke test now does the code step: it reads the code from a local capture folder (`DAIRA_OTP_CAPTURE_DIR`) or asks for it on the terminal. |
 

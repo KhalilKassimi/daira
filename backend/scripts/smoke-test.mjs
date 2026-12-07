@@ -20,7 +20,12 @@ async function req(method, path, { token, body, raw } = {}) {
   return { status: res.status, json, text };
 }
 const login = async (identity, password) => {
-  const r = await req('POST', '/api/collections/users/auth-with-password', { body: { identity, password } });
+  let r = await req('POST', '/api/collections/users/auth-with-password', { body: { identity, password } });
+  // logins are limited to 10 per minute per IP: wait instead of failing
+  for (let i = 0; i < 5 && r.status === 429; i++) {
+    await new Promise((res) => setTimeout(res, 15000));
+    r = await req('POST', '/api/collections/users/auth-with-password', { body: { identity, password } });
+  }
   if (r.status === 401 && r.json?.mfaId) return adminSecondStep(r.json.mfaId);
   return r.json && r.json.token;
 };
@@ -28,7 +33,7 @@ const login = async (identity, password) => {
 // Local runs: DAIRA_OTP_CAPTURE_DIR = folder where a local-only mail hook writes
 // otp_<otpId>.json; otherwise the code is asked for on the terminal.
 async function adminSecondStep(mfaId) {
-  const o = await req('POST', '/api/daira/admin-otp', { body: { mfaId } });
+  const o = await req('POST', '/api/daira/login-code', { body: { mfaId } });
   const otpId = o.json?.data?.otpId;
   if (!otpId) return null;
   let code = '';
@@ -153,7 +158,10 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
   // ---- moderated onboarding + tenant isolation ----
   const selfApprove = await req('POST', '/api/collections/access_requests/records', { body: { name: 'Coop Fake', phone: '0612345678', adminName: 'X', status: 'approved' } });
   ok('a request cannot approve itself (status in body rejected)', selfApprove.status === 400, selfApprove.text);
-  const anonReq = await req('POST', '/api/collections/access_requests/records', { body: { name: 'Coopérative Test Isolation', phone: '0612345678', adminName: 'Test Owner' } });
+  const noEmail = await req('POST', '/api/collections/access_requests/records', { body: { name: 'Coop No Email', phone: '0612345678', adminName: 'X' } });
+  ok('an access request needs the manager email', noEmail.status === 400, noEmail.text);
+  const ownerEmail = 'smoke-owner-' + stamp + '@daira.local';
+  const anonReq = await req('POST', '/api/collections/access_requests/records', { body: { name: 'Coopérative Test Isolation', phone: '0612345678', adminName: 'Test Owner', email: ownerEmail } });
   ok('public can submit an access request', anonReq.status === 200, anonReq.text);
   const anonList = await req('GET', '/api/collections/access_requests/records');
   ok('public cannot list access requests', (anonList.json?.items || []).length === 0);
@@ -163,8 +171,14 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
   ok('owner approves in console → tenant + credentials', appr.status === 201 && appr.json.data.credentials.username, appr.text);
   const mgrApproveTry = await req('POST', `/api/daira/console/requests/${anonReq.json.id}/approve`, { token: mgr });
   ok('a cooperative manager cannot use the console (403)', mgrApproveTry.status === 403);
-  const other = await login(appr.json.data.credentials.username, 'test123456');
-  ok('new cooperative owner can log in', !!other);
+  // first login of the new manager: email + temporary code → emailed code → own password
+  ok('new owner cannot log in with the cooperative code', !(await login(appr.json.data.credentials.username, 'test123456')));
+  const firstTok = await login(ownerEmail, 'test123456');
+  const ownerPw = 'smoke-' + stamp + '-pw';
+  const fp = firstTok && await req('POST', '/api/daira/account/first-password', { token: firstTok, body: { password: ownerPw, passwordConfirm: ownerPw } });
+  ok('new owner: first login by email + codes, then own password', fp?.status === 200, fp?.text);
+  const other = await login(ownerEmail, ownerPw);
+  ok('new cooperative owner can log in (email + password)', !!other);
   const guessMember = await req('GET', `/api/collections/members/records/${members.items[0].id}`, { token: other });
   const guessSale = await req('GET', `/api/collections/sales/records/${s1.json.data.id}`, { token: other });
   ok('isolation: guessed T001 member id → 404 for another tenant', guessMember.status === 404, guessMember.text);

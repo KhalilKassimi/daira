@@ -6,12 +6,14 @@ import { ApiError, MfaRequired, daira } from '../lib/pb';
 import { Button, Input, errorText } from '../ui/kit';
 import { Logo } from '../ui/icons';
 import { LangSwitch } from '../ui/LangSwitch';
+import { Forgot } from './Forgot';
 
 export default function Login() {
   const { tab } = useParams();
   const isAdmin = tab === 'admin';
+  const isForgot = tab === 'forgot';
   const { t, setLang } = useI18n();
-  const { login, loginWithCode, status, isPlatform } = useSession();
+  const { login, loginWithCode, status, isPlatform, user } = useSession();
   const nav = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from;
   const [u, setU] = useState(isAdmin ? 'admin' : '');
@@ -19,24 +21,24 @@ export default function Login() {
   const [busy, setBusy] = useState<'' | 'login' | 'demo' | 'code' | 'resend'>('');
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
-  // platform admin only: second step, the code emailed after a correct password
+  // platform admin, and a manager's first login: second step, the code emailed after a correct password
   const [mfa, setMfa] = useState<{ mfaId: string; otpId: string } | null>(null);
   const [code, setCode] = useState('');
 
-  if (status === 'ready') return <Navigate to={isPlatform ? '/platform' : from || '/dash'} replace />;
+  if (status === 'ready') return <Navigate to={user?.must_set_password ? '/welcome' : isPlatform ? '/platform' : from || '/dash'} replace />;
 
   const done = (me: Awaited<ReturnType<typeof login>>) => {
     // the cooperative's language is only a default: an explicit choice always wins (v1)
     const loc = me.tenant?.settings?.locale;
     let chosen = null; try { chosen = localStorage.getItem('daira_lang'); } catch { /* ignore */ }
     if (!chosen && (loc === 'fr' || loc === 'ar' || loc === 'darija')) setLang(loc);
-    nav(me.user.role === 'super_admin' ? '/platform' : from || '/dash', { replace: true });
+    nav(me.user.must_set_password ? '/welcome' : me.user.role === 'super_admin' ? '/platform' : from || '/dash', { replace: true });
   };
   const codeErr = (e: unknown) => (e instanceof ApiError && e.status === 429 ? t('v2_err_rate')
     : e instanceof ApiError && e.code === 'MAIL' ? t('v2_otp_mail')
     : e instanceof ApiError && (e.status === 400 || e.status === 401) ? t('v2_otp_bad') : errorText(e, t));
   const sendCode = async (mfaId: string) => {
-    const { data } = await daira<{ otpId: string }>('admin-otp', { method: 'POST', body: { mfaId } });
+    const { data } = await daira<{ otpId: string }>('login-code', { method: 'POST', body: { mfaId } });
     setMfa({ mfaId, otpId: data.otpId });
   };
   const restart = () => { setMfa(null); setCode(''); setP(''); setErr(''); setInfo(''); };
@@ -46,7 +48,9 @@ export default function Login() {
     if (!username.trim() || !password) { setErr(t('v_required')); return; }
     setBusy(kind);
     try {
-      done(await login(username, password));
+      // emails are stored in lower case and PocketBase compares them exactly
+      const id = username.trim();
+      done(await login(id.includes('@') ? id.toLowerCase() : id, password));
     } catch (e) {
       if (e instanceof MfaRequired) {
         try { await sendCode(e.mfaId); setCode(''); } catch (e2) { setErr(codeErr(e2)); }
@@ -84,7 +88,9 @@ export default function Login() {
             <Link role="tab" aria-selected={!isAdmin} to="/login" className="flex-1 justify-center">{t('login_coop')}</Link>
             <Link role="tab" aria-selected={isAdmin} to="/login/admin" className="flex-1 justify-center">{t('login_admin')}</Link>
           </div>
-          {mfa ? (
+          {isForgot && !mfa ? (
+            <Forgot onDone={async (email, password) => { setU(email); nav('/login', { replace: true }); await go(email, password, 'login'); }} />
+          ) : mfa ? (
             <form onSubmit={submitCode} className="mt-5 space-y-4" noValidate>
               <h2 className="text-[20px]">{t('v2_otp_t')}</h2>
               <p className="rounded-xl bg-sage px-4 py-3 text-[14px] text-green">{t('v2_otp_sent')}</p>
@@ -101,12 +107,13 @@ export default function Login() {
           ) : (<>
           {isAdmin && <p className="mt-4 rounded-xl bg-sage px-4 py-3 text-[14px] text-green">{t('login_hint_admin')}</p>}
           <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
-            <Input label={t('login_user')} autoComplete="username" autoCapitalize="none" spellCheck={false} value={u}
-              onChange={(e) => setU(e.target.value)} placeholder={isAdmin ? 'admin' : 'T001'} hint={isAdmin ? undefined : t('v2_login_user_hint')} />
+            <Input label={isAdmin ? t('login_user') : t('v2_login_id')} autoComplete="username" autoCapitalize="none" spellCheck={false} value={u}
+              onChange={(e) => setU(e.target.value)} placeholder={isAdmin ? 'admin' : 'gerant@exemple.ma'} hint={isAdmin ? undefined : t('v2_login_id_hint')} />
             <Input label={t('login_pin')} type="password" autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} />
             {err && <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-[14px] text-danger">{err}</p>}
             <Button type="submit" block loading={busy === 'login'} disabled={!!busy}>{t('login_go')}</Button>
           </form>
+          {!isAdmin && <p className="mt-3 text-end text-[14px]"><Link to="/login/forgot" className="font-semibold text-green">{t('v2_forgot')}</Link></p>}
           {!isAdmin && (
             <Button kind="ghost" block className="mt-3" loading={busy === 'demo'} disabled={!!busy} onClick={() => go('T001', '123456', 'demo')}>
               {t('view_demo')} <span className="ltr text-[13px] font-medium text-muted">T001 / 123456</span>

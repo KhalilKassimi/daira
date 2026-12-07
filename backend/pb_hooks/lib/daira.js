@@ -581,6 +581,13 @@ function createUser(app, data) {
   u.set('phone', normPhone(data.phone || ''));
   u.set('is_owner', !!data.is_owner);
   u.set('emailVisibility', false);
+  // a manager with an email logs in with it: first login = temporary code from
+  // WhatsApp + a code sent to that email, then a password of their own
+  if (data.email) {
+    u.setEmail(String(data.email).trim().toLowerCase());
+    u.setVerified(false);
+    u.set('must_set_password', true);
+  }
   u.setPassword(data.password);
   app.save(u);
   return u;
@@ -603,7 +610,7 @@ function provisionTenant(app, input) {
   const password = input.password || genPassword();
   const owner = createUser(app, {
     username: input.username || code, name: input.adminName, phone: input.adminPhone,
-    role: 'manager', tenant: t.id, is_owner: true, password,
+    role: 'manager', tenant: t.id, is_owner: true, password, email: input.managerEmail || '',
   });
   return { tenant: t, owner, password };
 }
