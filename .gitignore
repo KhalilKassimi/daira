@@ -9,3 +9,6 @@ backend/.tmp_pb_data/
 backend/backups/
 node_modules/
 dist/
+
+# security audit reports: list live weaknesses, never published (repo is public)
+security/
