@@ -126,3 +126,29 @@ Khalil checks them when he next logs in, for example to set up MFA.
 
 Rollback if needed: `flyctl releases -a daira-api`, then redeploy image v3. The migration 0004 down step
 restores the demo roles. Site: Vercel Instant Rollback to `dpl_4RbAcBy8GPNACo58fsjH3J9YQQUy`.
+
+## Audit of 2026-12-07: F-01, F-02, F-03 (closed)
+
+This second audit looked at what was new since 2026-12-06: the platform-admin emailed code, and the manager email
+login. It checked again that H-01 and H-02 were still closed, and they were. It found three issues, each rated
+**Improvement**, and no Critical or Important one.
+**All three are closed (2026-12-08):** merge `712b80b` on `main`, Fly release v9, then the Vercel production
+rebuild. The Fly deploy came after a fresh backup.
+
+| Item | What was wrong | Fix | Commit |
+|---|---|---|---|
+| **F-01, closed** | A user could rename their own username to the code the next cooperative would get (`T00x`). From then on, every access-request approval failed. | `backend/pb_migrations/1790000008_username_locked.js`: only the platform admin (`super_admin`) can change a username; it is set when the account is created. `backend/pb_hooks/lib/daira.js`: a new cooperative skips any code that is already a username, and a username conflict now returns 409 instead of 500. The app never renames an account, so users see no change. | `529d1aa` |
+| **F-02, closed** | A manager could create a supervisor or member with any email, already marked verified. The real owner of that address could then no longer ask for access. | `backend/pb_migrations/1790000009_member_email_create.js`: when a manager creates a user, `email`, `verified` and `must_set_password` are refused. Changing them was already refused (migration 0007). The app never sends these fields. | `8381fda` |
+| **F-03, closed** | The public access-request form refused an email that already had an account, so anyone could check whether an address was registered. | `backend/pb_hooks/daira_account.pb.js`: the form now accepts every valid email, with the same answer either way. Only the platform admin sees which requests are duplicates: the console (`web/src/pages/Platform.tsx`) shows « E-mail déjà utilisé : l'approbation sera refusée » (FR / AR / Darija). Approving such a request is still refused (409). | `711cf51` |
+
+Verification:
+- Local regression suite: each issue was reproduced before its fix and refused after it.
+- Other local checks: the manager login suite (65/65) and the backend smoke test (65/65) pass. Typecheck is clean.
+- Production checks (read-only, after the deploy): `/health` is ok, and the 10 passive checks pass.
+- The demo logins are still `viewer`, and the old password appears 0 times in the new bundle.
+- Not done: these three changes were not retested in production, because that would mean writing to live data.
+
+The full audit report is kept outside the repository (`security/` is gitignored).
+
+Rollback if needed: `flyctl releases -a daira-api`, then redeploy image v8. The down steps of migrations 0008 and
+0009 restore the previous rules. Site: Vercel Instant Rollback to `dpl_3SdYtcYE9rZow1e8b5mBjfi8nJyL`.
