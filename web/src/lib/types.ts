@@ -85,4 +85,6 @@ export interface AccessRequestRec extends Base {
   category: string; purpose: string; share_value: number; capital_liberated: number; denom_cert_date: string;
   adminName: string; adminPhone: string; primaryColor: string; logoEmoji: string; locale: string;
   status: 'pending' | 'approved' | 'rejected'; tenant_code: string;
+  /** computed for the console: the email already has an account or another pending request */
+  email_used?: boolean;
 }

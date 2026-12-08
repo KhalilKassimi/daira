@@ -111,16 +111,30 @@ routerUse((e) => {
   }
 });
 
-// ---------- access request: the manager's email is required and must be free ----------
+// ---------- access request: the manager's email is required ----------
+// The public form must not tell whether an address already has an account
+// (audit F-03): a duplicate is accepted like any request; the console flags it
+// and approval refuses it (409, daira_console.pb.js).
 onRecordCreateRequest((e) => {
   const D = require(`${__hooks}/lib/daira.js`);
   const email = String(e.record.getString('email') || '').trim().toLowerCase();
   if (!email || !D.isEmail(email)) throw new BadRequestError('VALIDATION', { email: 'Email requis' });
-  const used = $app.countRecords('users', $dbx.exp('lower(email) = {:e}', { e: email })) ||
-    $app.countRecords('access_requests', $dbx.exp('lower(email) = {:e} AND status = {:s}', { e: email, s: 'pending' }));
-  if (used) throw new BadRequestError('VALIDATION', { email: 'Email déjà utilisé' });
   e.record.set('email', email);
   e.next();
+}, 'access_requests');
+
+// console only (access_requests is readable by super_admin only): flag a request whose
+// email already has an account or is in another pending request
+onRecordEnrich((e) => {
+  const email = String(e.record.getString('email') || '').toLowerCase();
+  let used = false;
+  if (email) {
+    used = $app.countRecords('users', $dbx.exp('lower(email) = {:e}', { e: email })) > 0 ||
+      $app.countRecords('access_requests', $dbx.exp('lower(email) = {:e} AND status = {:s} AND id != {:id}', { e: email, s: 'pending', id: e.record.id })) > 0;
+  }
+  e.record.withCustomData(true);
+  e.record.set('email_used', used);
+  return e.next();
 }, 'access_requests');
 
 // ---------- first login: the manager's own password ----------

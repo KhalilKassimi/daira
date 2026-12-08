@@ -97,7 +97,7 @@ export default function Platform() {
               <div className="min-w-0 flex-1">
                 <b>{r.name}</b>{r.name_ar && <span className="ms-2 text-muted" dir="rtl">{r.name_ar}</span>}
                 <div className="text-sm text-muted">{r.sector} · {r.region}{r.province ? ' · ' + r.province : ''} · <span className="ltr">{fmtD(r.created)}</span></div>
-                <div className="text-sm text-muted">{r.adminName} · <span className="ltr">{r.adminPhone || r.phone}</span>{r.email && <> · <span className="ltr">{r.email}</span></>}</div>
+                <div className="text-sm text-muted">{r.adminName} · <span className="ltr">{r.adminPhone || r.phone}</span>{r.email && <> · <span className="ltr">{r.email}</span></>}{r.email_used && <> <Chip tone="warn">{t('v2_email_dup')}</Chip></>}</div>
               </div>
               <div className="flex flex-none gap-2">
                 <Button size="sm" kind="quiet" loading={busy === 'r' + r.id} onClick={() => reject(r)}>{t('plat_reject')}</Button>
