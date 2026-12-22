@@ -126,9 +126,12 @@ onRecordCreateRequest((e) => {
   e.next();
 }, 'access_requests');
 
-// console only (access_requests is readable by super_admin only): flag a request whose
-// email already has an account or is in another pending request
+// console only: flag a request whose email already has an account or is in another
+// pending request. The public create response also passes through this hook, so the
+// flag is computed for the platform admin only (audit A4-04).
 onRecordEnrich((e) => {
+  const auth = e.requestInfo && e.requestInfo.auth; // a property here, not a method
+  if (!auth || auth.collection().name !== 'users' || auth.getString('role') !== 'super_admin') return e.next();
   const email = String(e.record.getString('email') || '').toLowerCase();
   let used = false;
   if (email) {
