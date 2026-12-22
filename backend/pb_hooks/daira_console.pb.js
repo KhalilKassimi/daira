@@ -174,8 +174,13 @@ routerAdd('POST', '/api/daira/console/import', (e) => {
     return D.tx((app) => {
       const src = dump.tenant;
       const owner = (dump.users || []).find((u) => u.is_owner) || {};
-      const res = D.provisionTenant(app, Object.assign({}, src, {
-        code: undefined, username: undefined, adminName: owner.name || src.name, adminPhone: owner.phone || '',
+      // only the profile fields of a real export: never a password, username or login email
+      const PROFILE = ['name', 'name_ar', 'region', 'sector', 'phone', 'odco', 'ice', 'email', 'cin', 'category',
+        'purpose', 'province', 'share_value', 'capital_liberated', 'legal_docs'];
+      const profile = {};
+      PROFILE.forEach((k) => { profile[k] = src[k]; });
+      const res = D.provisionTenant(app, Object.assign(profile, {
+        adminName: owner.name || src.name, adminPhone: owner.phone || '',
         primaryColor: (src.branding || {}).primary, logoEmoji: (src.branding || {}).logo_emoji, locale: (src.settings || {}).locale,
         denom_cert_date: src.denom_cert_date || '', is_demo: false,
       }));
