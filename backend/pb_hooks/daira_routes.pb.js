@@ -112,7 +112,7 @@ routerAdd('POST', '/api/daira/dividends', (e) => {
   const D = require(`${__hooks}/lib/daira.js`);
   return D.respond(e, () => D.tx((app) => {
     const b = D.body(e);
-    return { __status: 201, body: { data: D.allocateDividends(app, D.resolveContext(app, e, b), b) } };
+    return { __status: 201, body: { data: D.allocateDividends(app, D.resolveContext(app, e, b), { surplus: b.surplus, season: b.season, note: b.note }) } };
   }));
 }, $apis.requireAuth('users'));
 

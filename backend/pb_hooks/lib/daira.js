@@ -364,7 +364,9 @@ function assertNoLiveCampaign(app, ctx, season) {
   } catch (err) { if (err instanceof DairaError) throw err; }
 }
 
-function allocateDividends(app, ctx, input) {
+const ART69_FIELDS = ['net_surplus', 'legal_reserve', 'levy_dev', 'special_reserve', 'training_fund', 'reinvestment', 'ristourne_total', 'breakdown'];
+// art69: internal argument, passed only by allocateSurplus69 (never request data)
+function allocateDividends(app, ctx, input, art69) {
   requirePerm(ctx, 'dividend.run');
   const surplus = Number(input.surplus);
   if (!(surplus > 0)) fail(400, 'VALIDATION', 'surplus must be > 0');
@@ -372,10 +374,13 @@ function allocateDividends(app, ctx, input) {
   if (!/^[0-9]{4}$/.test(season)) fail(400, 'VALIDATION', 'season must be a year');
   assertNoLiveCampaign(app, ctx, season);
   const a = computeAllocations(app, ctx, season, surplus);
-  return newRecord(app, 'dividend_campaigns', Object.assign({
+  const data = {};
+  if (art69) ART69_FIELDS.forEach((k) => { if (k in art69) data[k] = art69[k]; });
+  // server fields last: nothing above can override them
+  return newRecord(app, 'dividend_campaigns', Object.assign(data, {
     tenant: ctx.tenant.id, season, surplus: round2(surplus), total_points: round3(a.totalPoints),
-    allocations: a.allocations, status: 'calculated', note: input.note || '', created_by: actorName(ctx),
-  }, input.extra || {}));
+    allocations: a.allocations, status: 'calculated', note: String(input.note || ''), created_by: actorName(ctx),
+  }));
 }
 
 function confirmDividends(app, ctx, campaignId) {
@@ -386,10 +391,13 @@ function confirmDividends(app, ctx, campaignId) {
   c.set('confirmed_at', pbDate(new Date()));
   app.save(c);
   const season = c.getString('season');
-  getJSON(c, 'allocations', []).forEach((a) => newRecord(app, 'member_ledger', {
-    tenant: ctx.tenant.id, member: a.member_id, kind: 'DIVIDEND', amount: a.amount,
-    ref: 'DIV-' + season, ref_id: c.id, label: 'Excédent / فائض ' + season + ' (' + a.share_pct + '%)',
-  }));
+  getJSON(c, 'allocations', []).forEach((a) => {
+    const m = getScoped(app, ctx, 'members', a.member_id, 'member'); // only this cooperative's members
+    newRecord(app, 'member_ledger', {
+      tenant: ctx.tenant.id, member: m.id, kind: 'DIVIDEND', amount: a.amount,
+      ref: 'DIV-' + season, ref_id: c.id, label: 'Excédent / فائض ' + season + ' (' + a.share_pct + '%)',
+    });
+  });
   return c;
 }
 
@@ -441,13 +449,10 @@ function allocateSurplus69(app, ctx, input) {
   const reinvest = round2(s.net * (Number(input.reinvestPct) || 0) / 100);
   const remainder = round2(s.net - legal - levy - special - training - reinvest);
   if (!(remainder > 0)) fail(400, 'SURPLUS69', 'nothing left for ristournes — lower the discretionary %');
-  return allocateDividends(app, ctx, {
-    season, surplus: remainder, note: input.note || 'Art. 69 — ' + season,
-    extra: {
-      net_surplus: s.net, legal_reserve: legal, levy_dev: levy, special_reserve: special,
-      training_fund: training, reinvestment: reinvest, ristourne_total: remainder,
-      breakdown: { sales: s.sales, otherIncome: s.otherIncome, expenses: s.expenses, capital, reserve_room: room },
-    },
+  return allocateDividends(app, ctx, { season, surplus: remainder, note: input.note || 'Art. 69 — ' + season }, {
+    net_surplus: s.net, legal_reserve: legal, levy_dev: levy, special_reserve: special,
+    training_fund: training, reinvestment: reinvest, ristourne_total: remainder,
+    breakdown: { sales: s.sales, otherIncome: s.otherIncome, expenses: s.expenses, capital, reserve_room: room },
   });
 }
 
