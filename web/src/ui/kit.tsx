@@ -149,6 +149,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 export function errorText(e: unknown, t: (k: string) => string): string {
   if (e instanceof ApiError) {
     if (e.code === 'NETWORK') return t('v2_err_network');
+    if (e.code === 'TENANT_DISABLED') return t('v2_err_disabled');
     if (e.code === 'FORBIDDEN' || e.code === 'TENANT_ISOLATION') return t('no_perm');
     if (e.code === 'NOT_FOUND') return t('v2_err_notfound');
     if (e.code === 'STOCK_INSUFFICIENT') return t('v2_err_stock') + ' — ' + e.message;

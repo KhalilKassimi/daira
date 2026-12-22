@@ -94,11 +94,14 @@ routerUse((e) => {
   if (e.request.method !== 'POST' || e.request.url.path !== '/api/collections/users/auth-with-otp') return e.next();
   let otpId = '';
   try { otpId = String((e.requestInfo().body || {}).otpId || ''); } catch (_) {}
+  if (!/^[a-z0-9]{10,30}$/.test(otpId)) otpId = ''; // never key server memory on arbitrary input
   const key = 'daira.otpfail.' + otpId;
   try {
     return e.next();
   } catch (err) {
-    if (otpId) {
+    let real = false; // count only codes that exist
+    if (otpId) { try { $app.findOTPById(otpId); real = true; } catch (_) {} }
+    if (real) {
       const n = ($app.store().get(key) || 0) + 1;
       if (n >= 5) {
         $app.store().remove(key);
@@ -123,9 +126,12 @@ onRecordCreateRequest((e) => {
   e.next();
 }, 'access_requests');
 
-// console only (access_requests is readable by super_admin only): flag a request whose
-// email already has an account or is in another pending request
+// console only: flag a request whose email already has an account or is in another
+// pending request. The public create response also passes through this hook, so the
+// flag is computed for the platform admin only (audit A4-04).
 onRecordEnrich((e) => {
+  const auth = e.requestInfo && e.requestInfo.auth; // a property here, not a method
+  if (!auth || auth.collection().name !== 'users' || auth.getString('role') !== 'super_admin') return e.next();
   const email = String(e.record.getString('email') || '').toLowerCase();
   let used = false;
   if (email) {
@@ -141,6 +147,7 @@ onRecordEnrich((e) => {
 routerAdd('POST', '/api/daira/account/first-password', (e) => {
   const A = require(`${__hooks}/lib/account.js`);
   const u = $app.findRecordById('users', e.auth.id);
+  if (!A.tenantActive($app, u)) return A.tenantDisabled(e); // before any change to the account
   if (!u.getBool('must_set_password')) return e.json(409, { error: { code: 'DONE', message: 'password already set' } });
   if (!u.verified()) return e.json(403, { error: { code: 'MFA', message: 'verify the email first' } });
   const err = A.checkNewPassword(e.requestInfo().body || {});
@@ -155,6 +162,7 @@ routerAdd('POST', '/api/daira/account/first-password', (e) => {
 routerAdd('POST', '/api/daira/account/password', (e) => {
   const A = require(`${__hooks}/lib/account.js`);
   const u = $app.findRecordById('users', e.auth.id);
+  if (!A.tenantActive($app, u)) return A.tenantDisabled(e); // before any change to the account
   if (u.getString('role') === 'viewer') return e.json(403, { error: { code: 'FORBIDDEN', message: 'the demo password cannot be changed' } });
   const b = e.requestInfo().body || {};
   if (!u.validatePassword(String(b.oldPassword || ''))) return e.json(400, { error: { code: 'OLD_PASSWORD', message: 'current password is wrong' } });

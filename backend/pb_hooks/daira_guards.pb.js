@@ -67,6 +67,23 @@ onRecordValidate((e) => {
   e.next();
 }, 'users');
 
+// relations must stay inside the record's own tenant (audit A4-08)
+onRecordValidate((e) => {
+  const REL = {
+    proxies: { assembly: 'assemblies', member: 'members' },
+    votes: { assembly: 'assemblies' },
+    purchase_orders: { member: 'members', material: 'materials' },
+  }[e.record.collection().name] || {};
+  for (const field in REL) {
+    const id = e.record.getString(field);
+    if (!id) continue;
+    let ok = false;
+    try { ok = e.app.findRecordById(REL[field], id).getString('tenant') === e.record.getString('tenant'); } catch (_) {}
+    if (!ok) throw new BadRequestError('VALIDATION', { [field]: 'unknown record' });
+  }
+  e.next();
+}, 'proxies', 'votes', 'purchase_orders');
+
 // a new public onboarding request always starts as pending
 onRecordCreateRequest((e) => {
   e.record.set('status', 'pending');

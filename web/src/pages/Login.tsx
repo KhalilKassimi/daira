@@ -13,7 +13,7 @@ export default function Login() {
   const isAdmin = tab === 'admin';
   const isForgot = tab === 'forgot';
   const { t, setLang } = useI18n();
-  const { login, loginWithCode, status, isPlatform, user } = useSession();
+  const { login, loginWithCode, status, isPlatform, user, ended } = useSession();
   const nav = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from;
   const [u, setU] = useState(isAdmin ? 'admin' : '');
@@ -88,6 +88,7 @@ export default function Login() {
             <Link role="tab" aria-selected={!isAdmin} to="/login" className="flex-1 justify-center">{t('login_coop')}</Link>
             <Link role="tab" aria-selected={isAdmin} to="/login/admin" className="flex-1 justify-center">{t('login_admin')}</Link>
           </div>
+          {ended && !err && !mfa && !isForgot && <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-4 py-3 text-[14px] text-danger">{t(ended)}</p>}
           {isForgot && !mfa ? (
             <Forgot onDone={async (email, password) => { setU(email); nav('/login', { replace: true }); await go(email, password, 'login'); }} />
           ) : mfa ? (

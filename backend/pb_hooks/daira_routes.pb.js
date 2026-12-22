@@ -112,7 +112,7 @@ routerAdd('POST', '/api/daira/dividends', (e) => {
   const D = require(`${__hooks}/lib/daira.js`);
   return D.respond(e, () => D.tx((app) => {
     const b = D.body(e);
-    return { __status: 201, body: { data: D.allocateDividends(app, D.resolveContext(app, e, b), b) } };
+    return { __status: 201, body: { data: D.allocateDividends(app, D.resolveContext(app, e, b), { surplus: b.surplus, season: b.season, note: b.note }) } };
   }));
 }, $apis.requireAuth('users'));
 
@@ -216,7 +216,7 @@ routerAdd('GET', '/api/daira/demo-summary', (e) => {
   const D = require(`${__hooks}/lib/daira.js`);
   return D.respond(e, () => {
     let t;
-    try { t = $app.findFirstRecordByFilter('tenants', 'is_demo = true && status = "active"'); } catch (_) { D.fail(404, 'NOT_FOUND', 'no demo cooperative'); }
+    try { t = $app.findFirstRecordByFilter('tenants', 'code = "T001" && is_demo = true && status = "active"'); } catch (_) { D.fail(404, 'NOT_FOUND', 'no demo cooperative'); }
     const season = String(new Date().getFullYear());
     let firstLot = '';
     try { firstLot = $app.findRecordsByFilter('finished_lots', 'tenant = {:t}', 'created', 1, 0, { t: t.id })[0].getString('lot_code'); } catch (_) {}

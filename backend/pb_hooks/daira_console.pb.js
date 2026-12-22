@@ -77,6 +77,11 @@ routerAdd('POST', '/api/daira/console/tenants/{id}/status', (e) => {
     return D.tx((app) => {
       const t = app.findRecordById('tenants', e.request.pathValue('id'));
       t.set('status', b.status); app.save(t);
+      // a disabled cooperative loses its open sessions at once
+      if (b.status === 'disabled') {
+        app.findRecordsByFilter('users', 'tenant = {:t} && role != "super_admin"', '', 0, 0, { t: t.id })
+          .forEach((u) => { u.refreshTokenKey(); app.save(u); });
+      }
       return t;
     });
   });
@@ -169,8 +174,13 @@ routerAdd('POST', '/api/daira/console/import', (e) => {
     return D.tx((app) => {
       const src = dump.tenant;
       const owner = (dump.users || []).find((u) => u.is_owner) || {};
-      const res = D.provisionTenant(app, Object.assign({}, src, {
-        code: undefined, username: undefined, adminName: owner.name || src.name, adminPhone: owner.phone || '',
+      // only the profile fields of a real export: never a password, username or login email
+      const PROFILE = ['name', 'name_ar', 'region', 'sector', 'phone', 'odco', 'ice', 'email', 'cin', 'category',
+        'purpose', 'province', 'share_value', 'capital_liberated', 'legal_docs'];
+      const profile = {};
+      PROFILE.forEach((k) => { profile[k] = src[k]; });
+      const res = D.provisionTenant(app, Object.assign(profile, {
+        adminName: owner.name || src.name, adminPhone: owner.phone || '',
         primaryColor: (src.branding || {}).primary, logoEmoji: (src.branding || {}).logo_emoji, locale: (src.settings || {}).locale,
         denom_cert_date: src.denom_cert_date || '', is_demo: false,
       }));
@@ -179,6 +189,19 @@ routerAdd('POST', '/api/daira/console/import', (e) => {
       const idMap = {};
       const recode = (v) => (typeof v === 'string' && oldCode && v.indexOf(oldCode + '-') === 0 ? newCode + v.slice(oldCode.length) : v);
       const mapId = (v) => (v && idMap[v]) || v;
+      // these codes are unique across ALL cooperatives: only the exported tenant's own ones are accepted
+      const UNIQUE_CODE = { batch_code: 1, run_code: 1, lot_code: 1, sale_code: 1 };
+      const ownCode = (v) => {
+        if (typeof oldCode !== 'string' || !oldCode || typeof v !== 'string' || v.indexOf(oldCode + '-') !== 0) {
+          D.fail(400, 'VALIDATION', 'code outside the exported tenant namespace');
+        }
+        return newCode + v.slice(oldCode.length);
+      };
+      const mapRel = (v) => {
+        if (!v) return v;
+        if (!idMap[v]) D.fail(400, 'VALIDATION', 'reference to a record outside the export');
+        return idMap[v];
+      };
       const REL = { member: 1, material: 1, product: 1, recipe: 1, run: 1, lot: 1, assembly: 1 };
       const SKIP = { id: 1, tenant: 1, created: 1, updated: 1, collectionId: 1, collectionName: 1, expand: 1, file: 1 };
       const fixJSON = (name, v) => {
@@ -193,13 +216,16 @@ routerAdd('POST', '/api/daira/console/import', (e) => {
       };
       // ledger/guard: imports are a sanctioned write, nothing is updated afterwards except JSON refs
       D.TENANT_COLLECTIONS.forEach((col) => {
+        const fields = app.findCollectionByNameOrId(col).fields;
         (dump[col] || []).forEach((row) => {
           const data = { tenant: newT.id };
           Object.keys(row).forEach((k) => {
-            if (SKIP[k]) return;
+            // exact field names only: setter modifiers ("batch_code:autogenerate", "tenant+") must not get through
+            if (SKIP[k] || !fields.getByName(k)) return;
             let v = row[k];
-            if (REL[k]) v = mapId(v);
+            if (REL[k]) v = mapRel(v);
             else if (k === 'ref_id') v = mapId(v);
+            else if (UNIQUE_CODE[k]) v = ownCode(v);
             else if (/_code$|^ref$|^pv_ref$/.test(k)) v = recode(v);
             else if (v && typeof v === 'object') v = fixJSON(k, v);
             data[k] = v;

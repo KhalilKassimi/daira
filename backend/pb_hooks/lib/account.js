@@ -68,9 +68,19 @@ function checkNewPassword(b) {
   return '';
 }
 
+/** is the account's cooperative active? (the platform admin has none) */
+function tenantActive(app, u) {
+  if (u.getString('role') === 'super_admin') return true;
+  try { return app.findRecordById('tenants', u.getString('tenant')).getString('status') === 'active'; } catch (_) { return false; }
+}
+function tenantDisabled(e) {
+  return e.json(403, { error: { code: 'TENANT_DISABLED', message: 'tenant disabled' } });
+}
+
 /** a fresh session for this account (after a password change: the old ones are void) */
 function authResponse(e, u) {
+  if (!tenantActive(e.app, u)) return tenantDisabled(e);
   return e.json(200, { data: { token: u.newAuthToken(), record: u } });
 }
 
-module.exports = { authResponse, isOnboardingManager, mayUseLoginCode, mayResetByEmail, issueCode, checkCode, checkNewPassword };
+module.exports = { tenantActive, tenantDisabled, authResponse, isOnboardingManager, mayUseLoginCode, mayResetByEmail, issueCode, checkCode, checkNewPassword };
