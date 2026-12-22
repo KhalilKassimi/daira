@@ -48,7 +48,7 @@ const fr: D = {
   // misc
   v2_users_t: 'Comptes de la coopérative', v2_user_new: 'Nouveau compte', v2_password: 'Mot de passe (6 caractères min.)',
   v2_reset_pw: 'Nouveau mot de passe', v2_ledger_ok: 'Stock vérifié avec le registre', v2_ledger_diff: 'Écart avec le registre',
-  v2_err_rate: 'Trop de tentatives. Réessayez dans une minute.',
+  v2_err_disabled: 'Cette coopérative est désactivée. Ses données sont conservées. Contactez l\x27administrateur de Daira pour la réactiver.', v2_session_ended: 'Votre session a été fermée : la coopérative a été désactivée ou le mot de passe a changé. Reconnectez-vous pour continuer.', v2_err_rate: 'Trop de tentatives. Réessayez dans une minute.',
   // modules (Phase 2)
   v2_print: 'Imprimer', v2_pdf: 'Télécharger le PDF', v2_pdf_err: 'Le PDF n’a pas pu être créé. Utilisez « Imprimer » puis « Enregistrer en PDF ».',
   v2_code: 'N°', v2_open: 'Ouvrir', v2_copy: 'Copier', v2_closed: 'Clôturé', v2_category: 'Catégorie', v2_question: 'Question',
@@ -130,7 +130,7 @@ const ar: D = {
   v2_pp_not_found: 'هذه الحصة غير موجودة.',
   v2_users_t: 'حسابات التعاونية', v2_user_new: 'حساب جديد', v2_password: 'كلمة المرور (6 أحرف على الأقل)',
   v2_reset_pw: 'كلمة مرور جديدة', v2_ledger_ok: 'المخزون مطابق للسجل', v2_ledger_diff: 'فرق مع السجل',
-  v2_err_rate: 'محاولات كثيرة. أعيدوا المحاولة بعد دقيقة.',
+  v2_err_disabled: 'هذه التعاونية معطّلة. بياناتها محفوظة. اتصلوا بمسؤول منصة دائرة لإعادة تفعيلها.', v2_session_ended: 'أُغلقت جلستكم: عُطّلت التعاونية أو تغيّرت كلمة السر. سجّلوا الدخول من جديد للمتابعة.', v2_err_rate: 'محاولات كثيرة. أعيدوا المحاولة بعد دقيقة.',
   v2_print: 'طباعة', v2_pdf: 'تحميل PDF', v2_pdf_err: 'تعذّر إنشاء ملف PDF. استعملوا «طباعة» ثم «حفظ بصيغة PDF».',
   v2_code: 'الرقم', v2_open: 'فتح', v2_copy: 'نسخ', v2_closed: 'مغلق', v2_category: 'الصنف', v2_question: 'السؤال',
   v2_del_q: 'حذف «{x}»؟ لا يمكن التراجع عن هذا.', v2_err_qty: 'أدخلوا كمية أكبر من 0.',
@@ -211,7 +211,7 @@ const darija: D = {
   v2_pp_not_found: 'هاد الحصة ما كايناش.',
   v2_users_t: 'الحسابات ديال التعاونية', v2_user_new: 'حساب جديد', v2_password: 'كلمة السر (6 حروف على الأقل)',
   v2_reset_pw: 'كلمة سر جديدة', v2_ledger_ok: 'الستوك مطابق للسجل', v2_ledger_diff: 'فرق مع السجل',
-  v2_err_rate: 'بزاف ديال المحاولات. عاود من بعد دقيقة.',
+  v2_err_disabled: 'هاد التعاونية موقوفة. المعطيات ديالها محفوظة. تواصلو مع المسؤول ديال دائرة باش يعاود يفعّلها.', v2_session_ended: 'تسدات الجلسة ديالك: التعاونية توقفات ولا تبدلات كلمة السر. عاود دخل باش تكمل.', v2_err_rate: 'بزاف ديال المحاولات. عاود من بعد دقيقة.',
   v2_print: 'طبع', v2_pdf: 'تيليشارجي PDF', v2_pdf_err: 'ما قدرناش نصاوبو PDF. دير «طبع» ومن بعد «حفظ PDF».',
   v2_code: 'الرقم', v2_open: 'حل', v2_copy: 'كوبي', v2_closed: 'تسد', v2_category: 'الصنف', v2_question: 'السؤال',
   v2_del_q: 'نمسحو «{x}»؟ ما كاينش الرجوع.', v2_err_qty: 'دخل كمية كثر من 0.',
