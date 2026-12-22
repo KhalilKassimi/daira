@@ -94,11 +94,14 @@ routerUse((e) => {
   if (e.request.method !== 'POST' || e.request.url.path !== '/api/collections/users/auth-with-otp') return e.next();
   let otpId = '';
   try { otpId = String((e.requestInfo().body || {}).otpId || ''); } catch (_) {}
+  if (!/^[a-z0-9]{10,30}$/.test(otpId)) otpId = ''; // never key server memory on arbitrary input
   const key = 'daira.otpfail.' + otpId;
   try {
     return e.next();
   } catch (err) {
-    if (otpId) {
+    let real = false; // count only codes that exist
+    if (otpId) { try { $app.findOTPById(otpId); real = true; } catch (_) {} }
+    if (real) {
       const n = ($app.store().get(key) || 0) + 1;
       if (n >= 5) {
         $app.store().remove(key);
