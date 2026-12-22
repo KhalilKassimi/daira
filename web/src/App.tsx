@@ -70,7 +70,8 @@ function SalesSync() {
   const toast = useToast();
   const { t } = useI18n();
   const invalidate = useInvalidate();
-  useAutoFlush(undefined, (r) => {
+  const { user } = useSession();
+  useAutoFlush(user?.id, undefined, (r) => {
     void invalidate(['sales', 'finished_lots', 'inv_ledger', 'daira']);
     if (r.sent) toast(t('v2_synced'));
     if (r.failed) toast(t('v2_err_stock'), 'err');

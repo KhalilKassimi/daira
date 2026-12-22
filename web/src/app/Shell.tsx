@@ -6,6 +6,7 @@ import { useSession } from '../auth/session';
 import { useI18n } from '../i18n';
 import { Icon, Mark } from '../ui/icons';
 import { LangSwitch } from '../ui/LangSwitch';
+import { useToast } from '../ui/kit';
 import { NAV, PLATFORM_NAV, TABBAR } from './nav';
 import { useOnline, usePendingSales } from '../pos/queue';
 
@@ -16,7 +17,8 @@ export function Shell() {
   const loc = useLocation();
   const [more, setMore] = useState(false);
   const online = useOnline();
-  const pending = usePendingSales();
+  const pending = usePendingSales(user?.id);
+  const toast = useToast();
   const links = isPlatform ? PLATFORM_NAV : NAV.filter((n) => !n.perm || canSee(n.perm));
 
   useEffect(() => { setMore(false); window.scrollTo(0, 0); }, [loc.pathname]);
@@ -26,7 +28,7 @@ export function Shell() {
     document.documentElement.style.setProperty('--brand', c && /^#[0-9a-f]{6}$/i.test(c) ? c : '#14532D');
   }, [tenant]);
 
-  const doLogout = () => { logout(); nav('/', { replace: true }); };
+  const doLogout = () => { if (pending) toast(t('v2_logout_pending', { n: pending })); logout(); nav('/', { replace: true }); };
   const name = tenant ? pick(tenant.name, tenant.name_ar) : 'Daira';
   const tabs = links.filter((l) => TABBAR.includes(l.to));
 
