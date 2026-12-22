@@ -141,6 +141,7 @@ onRecordEnrich((e) => {
 routerAdd('POST', '/api/daira/account/first-password', (e) => {
   const A = require(`${__hooks}/lib/account.js`);
   const u = $app.findRecordById('users', e.auth.id);
+  if (!A.tenantActive($app, u)) return A.tenantDisabled(e); // before any change to the account
   if (!u.getBool('must_set_password')) return e.json(409, { error: { code: 'DONE', message: 'password already set' } });
   if (!u.verified()) return e.json(403, { error: { code: 'MFA', message: 'verify the email first' } });
   const err = A.checkNewPassword(e.requestInfo().body || {});
@@ -155,6 +156,7 @@ routerAdd('POST', '/api/daira/account/first-password', (e) => {
 routerAdd('POST', '/api/daira/account/password', (e) => {
   const A = require(`${__hooks}/lib/account.js`);
   const u = $app.findRecordById('users', e.auth.id);
+  if (!A.tenantActive($app, u)) return A.tenantDisabled(e); // before any change to the account
   if (u.getString('role') === 'viewer') return e.json(403, { error: { code: 'FORBIDDEN', message: 'the demo password cannot be changed' } });
   const b = e.requestInfo().body || {};
   if (!u.validatePassword(String(b.oldPassword || ''))) return e.json(400, { error: { code: 'OLD_PASSWORD', message: 'current password is wrong' } });

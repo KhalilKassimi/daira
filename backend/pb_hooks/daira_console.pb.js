@@ -77,6 +77,11 @@ routerAdd('POST', '/api/daira/console/tenants/{id}/status', (e) => {
     return D.tx((app) => {
       const t = app.findRecordById('tenants', e.request.pathValue('id'));
       t.set('status', b.status); app.save(t);
+      // a disabled cooperative loses its open sessions at once
+      if (b.status === 'disabled') {
+        app.findRecordsByFilter('users', 'tenant = {:t} && role != "super_admin"', '', 0, 0, { t: t.id })
+          .forEach((u) => { u.refreshTokenKey(); app.save(u); });
+      }
       return t;
     });
   });
