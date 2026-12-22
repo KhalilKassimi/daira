@@ -2,14 +2,19 @@
    Every sale is written to a local queue FIRST, with its idempotency_key,
    then sent. The server answers a replayed key with the original sale,
    so a sale sent twice (timeout, double tap, reconnect) is booked once.
+   A phone can be shared: each sale keeps its seller and is only ever sent
+   with that seller's session. The server books it under the signed-in account.
    After the server accepts a sale we call sync-ack, which sets synced=true. */
 import { useEffect, useSyncExternalStore } from 'react';
-import { daira, ApiError } from '../lib/pb';
+import { daira, pb, ApiError } from '../lib/pb';
 import type { SaleRec } from '../lib/types';
 
 export interface QueuedSale {
   key: string;
   tenant: string;
+  /** account that made the sale; missing on sales queued before this field existed */
+  user?: string;
+  seller?: string;
   body: { idempotencyKey: string; items: { lotId: string; qty: number }[]; channel: string; payment: string; note?: string };
   created: string;
   total: number;
@@ -35,19 +40,21 @@ if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { i
 
 export const queueSnapshot = () => snapshot;
 export function useQueue() { return useSyncExternalStore(subscribe, queueSnapshot); }
-export function usePendingSales() { return useQueue().filter((s) => !s.error).length; }
+/** sales of this account still waiting to be sent */
+export function usePendingSales(user?: string) { return useQueue().filter((s) => !s.error && !!user && s.user === user).length; }
 
 export function enqueueSale(s: QueuedSale) { write([...snapshot, s]); }
 export function dropQueued(key: string) { write(snapshot.filter((s) => s.key !== key)); }
 
 let flushing: Promise<{ sent: number; failed: number }> | null = null;
-/** send what is queued, oldest first; stops at the first network failure */
+/** send what the signed-in account has queued, oldest first; stops at the first network failure */
 export function flushQueue(onSent?: (sale: SaleRec, duplicate: boolean) => void): Promise<{ sent: number; failed: number }> {
   if (flushing) return flushing;
   flushing = (async () => {
     let sent = 0, failed = 0;
     for (const q of [...snapshot]) {
-      if (q.error) continue;
+      // checked before every send: the account can change while the loop runs
+      if (q.error || !q.user || q.user !== pb.authStore.record?.id) continue;
       try {
         const { data, meta } = await daira<SaleRec>('sales', { method: 'POST', body: q.body });
         try { await daira('sales/' + data.id + '/sync-ack', { method: 'POST', body: {} }); } catch { /* the sale is booked; the flag can wait */ }
@@ -75,19 +82,19 @@ export function useOnline() {
 }
 
 /** keep the queue draining: on reconnect, on start, and every 30 s while something waits */
-export function useAutoFlush(onSent?: (sale: SaleRec, duplicate: boolean) => void, onDone?: (r: { sent: number; failed: number }) => void) {
+export function useAutoFlush(user?: string, onSent?: (sale: SaleRec, duplicate: boolean) => void, onDone?: (r: { sent: number; failed: number }) => void) {
   const online = useOnline();
-  const pending = usePendingSales();
+  const pending = usePendingSales(user);
   useEffect(() => {
     if (!online || pending === 0) return;
     const run = () => { void flushQueue(onSent).then((r) => { if (r.sent || r.failed) onDone?.(r); }); };
     run();
     const h = setInterval(run, 30000);
     return () => clearInterval(h);
-  }, [online, pending, onSent, onDone]);
+  }, [online, pending, user, onSent, onDone]);
 }
 
-/** quantities already sold on this phone but not yet on the server, per lot */
+/** quantities already sold on this phone (by anyone) but not yet on the server, per lot */
 export function pendingQtyByLot(tenant: string): Record<string, number> {
   const m: Record<string, number> = {};
   for (const q of snapshot) {

@@ -31,7 +31,7 @@ export default function Stock() {
 /* ---------- till ---------- */
 function Pos() {
   const { t, pick } = useI18n();
-  const { tenant } = useSession();
+  const { tenant, user } = useSession();
   const toast = useToast();
   const online = useOnline();
   const queue = useQueue().filter((q) => q.tenant === tenant?.id);
@@ -55,11 +55,11 @@ function Pos() {
   });
 
   const sell = async () => {
-    if (!tenant || !lines.length) return;
+    if (!tenant || !user || !lines.length) return;
     setBusy(true);
     const key = uid();
     enqueueSale({
-      key, tenant: tenant.id, created: new Date().toISOString(), total,
+      key, tenant: tenant.id, user: user.id, seller: user.name || user.username, created: new Date().toISOString(), total,
       body: { idempotencyKey: key, items: lines.map((l) => ({ lotId: l.id, qty: cart[l.id] })), channel, payment },
       lines: lines.map((l) => ({ label: prodName(l), qty: cart[l.id], unit: l.unit })),
     });
@@ -126,15 +126,16 @@ function Pos() {
         </Section>
         {queue.length > 0 && (
           <Section title={t('v2_pending_sync', { n: queue.filter((q) => !q.error).length })}
-            actions={online && <Button size="sm" kind="ghost" icon="sync" onClick={retry}>{t('v2_sync_now')}</Button>}>
+            actions={online && queue.some((q) => !q.error && q.user === user?.id) && <Button size="sm" kind="ghost" icon="sync" onClick={retry}>{t('v2_sync_now')}</Button>}>
             {queue.map((q) => (
               <div key={q.key} className="list-row">
                 <div className="min-w-0">
                   <span className="num font-semibold">{fmtM(q.total)}</span> · {q.lines.map((x) => `${x.label} ×${fmtN(x.qty)}`).join(', ')}
                   <div className="text-sm text-muted ltr">{q.created.slice(0, 16).replace('T', ' ')}</div>
+                  {q.user !== user?.id && <div className="text-sm text-saffron-text">{q.user ? t('v2_other_seller', { name: q.seller ?? '' }) : t('v2_unknown_seller')}</div>}
                   {q.error && <div className="text-sm text-danger" role="alert">{q.error.code === 'STOCK_INSUFFICIENT' ? t('v2_err_stock') : t('err')} — {q.error.message}</div>}
                 </div>
-                {q.error ? <Button size="sm" kind="danger" icon="trash" onClick={() => dropQueued(q.key)}>{t('v2_drop')}</Button> : <Chip tone="warn">{t('v2_waiting')}</Chip>}
+                {(q.error && q.user === user?.id) || !q.user ? <Button size="sm" kind="danger" icon="trash" onClick={() => dropQueued(q.key)}>{t('v2_drop')}</Button> : <Chip tone="warn">{t('v2_waiting')}</Chip>}
               </div>
             ))}
           </Section>

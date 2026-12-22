@@ -9,12 +9,14 @@ import { useCrud, useList } from '../lib/data';
 import { BRAND_COLORS, BRAND_EMOJIS, SECTORS, isCIN, isEmail, isICE, isPhoneMA } from '../lib/domain';
 import { downloadExport } from '../lib/download';
 import type { UserRec } from '../lib/types';
+import { usePendingSales } from '../pos/queue';
 import { InstallCard } from '../ui/InstallCard';
 import { Async, Button, Chip, Input, Modal, PageHeader, Section, Select, Textarea, errorText, useConfirm, useToast } from '../ui/kit';
 
 export default function Settings() {
   const { t, lang, setLang } = useI18n();
   const { can, isPlatform, user, logout, tenant } = useSession();
+  const pending = usePendingSales(user?.id);
   const nav = useNavigate();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,7 @@ export default function Settings() {
           </Section>
         )}
         <Section title={t('set_logout')}>
-          <Button kind="danger" icon="logout" onClick={() => { logout(); nav('/login'); }}>{t('set_logout')}</Button>
+          <Button kind="danger" icon="logout" onClick={() => { if (pending) toast(t('v2_logout_pending', { n: pending })); logout(); nav('/login'); }}>{t('set_logout')}</Button>
         </Section>
       </div>
     </>
